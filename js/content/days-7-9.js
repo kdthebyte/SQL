@@ -1,6 +1,6 @@
 /* Days 7 to 9: subqueries, views and indexes, procedures / functions / triggers / transactions. */
 (function () {
-  const { R, RC, C, B, T, W, K } = QC.h;
+  const { R, RC, C, B, T, W, K, D, G } = QC.h;
 
   /* ================================================================ DAY 7 */
   QC.day({
@@ -28,9 +28,10 @@ INSERT INTO employees (emp_id, emp_name, salary, dept_id, manager_id) VALUES
  (4,'Divya',40000,20,3),(5,'Elan',58000,30,1),
  (6,'Farah',70000,20,1),(7,'Gokul',38000,10,2),(8,'Hema',52000,30,4);`, 'subquery_db (already loaded)')}
 <p>Sales (40) and Legal (50) have no employees. The company average salary is 52,875.</p>
-<p>A <b>subquery</b> (inner or nested query) is a query inside another query, in brackets. The inner query hands a value to the outer query.</p>
+<p>A <b>subquery</b> (inner or nested query) is a query inside another query, in brackets. The inner query hands a value to the outer query. <i>Sub</i> means "under", as in subway: the subquery sits under (inside) the main query, which is called the <b>outer query</b>.</p>
 ${R('subquery_db', `SELECT emp_name, salary FROM employees
 WHERE salary > (SELECT AVG(salary) FROM employees);   -- Arun, Bala, Elan, Farah`)}
+<p>The type names describe the <b>shape</b> of what the subquery returns. <b>Scalar</b> is a maths word for a single number, so a scalar subquery returns exactly one value. A <b>derived table</b> is a subquery used as if it were a table.</p>
 ${T(['Type', 'Returns', 'Use with'], [['Scalar', '1 row, 1 column', '= &gt; &lt; &gt;= &lt;= &lt;&gt;'], ['Row', '1 row, many columns', 'Comparing several columns together'], ['Column', 'Many rows, 1 column', 'IN, ANY, ALL'], ['Table', 'Many rows and columns', 'In FROM (a derived table)']])}
 ${W('subquery-steps')}`,
       },
@@ -65,6 +66,7 @@ ${B('trick', 'Default to NOT EXISTS', '<p>It gives the right answer even when NU
       {
         h: 'ANY, ALL and row subqueries',
         html: `
+<p>Read them as plain English. <code>salary &gt; ANY (list)</code> = "bigger than <i>at least one</i> value in the list". <code>salary &gt; ALL (list)</code> = "bigger than <i>every</i> value in the list". <b>SOME</b> is just another spelling of ANY.</p>
 ${T(['', 'ANY', 'ALL'], [['Meaning', 'True for at least one value', 'True for every value'], ['&gt;', 'Greater than the minimum', 'Greater than the maximum']])}
 ${R('subquery_db', `SELECT emp_name FROM employees
 WHERE salary > ANY (SELECT salary FROM employees WHERE dept_id = 10);  -- above the lowest IT salary: 7 people`)}
@@ -100,7 +102,7 @@ HAVING SUM(salary) > (SELECT AVG(dept_total)
       {
         h: 'Correlated subqueries and EXISTS',
         html: `
-<p>A <b>correlated</b> subquery uses a column from the outer query, so it runs again for every outer row.</p>
+<p>A <b>correlated</b> subquery uses a column from the outer query, so it runs again for every outer row. (<i>Correlated</i> = connected: the inner query is tied to the row the outer query is looking at.) <b>EXISTS</b> asks only "is there at least one matching row?" and stops at the first one it finds.</p>
 ${R('subquery_db', `-- earn more than their OWN department's average
 SELECT e.emp_name, e.salary, e.dept_id FROM employees e
 WHERE e.salary > (SELECT AVG(salary) FROM employees WHERE dept_id = e.dept_id);   -- Arun, Bala, Elan, Farah`)}
@@ -152,7 +154,8 @@ HAVING COUNT(*) > (SELECT AVG(c) FROM (SELECT COUNT(*) AS c FROM auth_logs
                                        WHERE status = 'FAILED' GROUP BY username) AS t);   -- admin`)}
 ${R('soc_lab', `-- every event from IPs that are on the threat list
 SELECT * FROM auth_logs WHERE src_ip IN (SELECT ip FROM ioc_ips);`)}
-<p>Always test the inner query alone first. A subquery that matches more than you think can make you block or wipe the wrong hosts during incident response.</p>`,
+<p>Always test the inner query alone first. A subquery that matches more than you think can make you block or wipe the wrong hosts during incident response.</p>
+${B('plain', 'Security words here', `<ul><li><b>EDR</b> = Endpoint Detection and Response: security software on each laptop or server (the <i>endpoint</i>) that watches for attacks and can isolate the machine.</li><li><b>MFA</b> = Multi-Factor Authentication: a password plus a second proof, such as an OTP or an app prompt.</li><li><b>False negative</b>: a check says "all clear" when there really is a problem. The opposite, a <b>false positive</b>, is an alert about something harmless.</li><li><b>Incident response</b>: the steps a team follows after an attack is found: contain, clean up, recover, learn.</li><li><b>Compliance report</b>: a report proving rules are followed, for example "every server has EDR".</li></ul>`)}`,
       },
     ],
     exercises: [
@@ -188,7 +191,7 @@ SELECT * FROM auth_logs WHERE src_ip IN (SELECT ip FROM ioc_ips);`)}
         h: 'Setup and what a view is',
         html: `
 <p>Same data as Day 7, in its own database <b>view_db</b>, so your views and indexes stay separate.</p>
-<p>A <b>view</b> is a virtual table defined by a SELECT. A normal view stores <b>no data</b>: it stores the query and fetches fresh data from the base tables every time. (MySQL has no built-in materialised views.)</p>
+<p>A <b>view</b> is a virtual table defined by a SELECT. A normal view stores <b>no data</b>: it stores the query and fetches fresh data from the base tables every time. (MySQL has no built-in <b>materialised views</b>, the kind that store a saved copy of the result.) <i>Virtual</i> means it behaves like a table but is not stored as one. The tables a view reads from are called its <b>base tables</b>.</p>
 ${T(['Advantage', 'Explanation'], [['Simplicity', 'Hides complex joins behind a simple name'], ['Security', 'Hides sensitive columns such as salary'], ['Reusability', 'Save a query once, reuse it'], ['Consistency', 'Everyone sees the same structure']])}
 ${R('view_db', `-- 1. Simple view: salary is hidden
 CREATE VIEW emp_public AS
@@ -248,6 +251,7 @@ ${T(['Advantages', 'Limitations'], [['Simplifies complex queries', 'Some views c
         h: 'Indexes: what and how',
         html: `
 <p>An <b>index</b> lets MySQL find rows without scanning the whole table, like the index at the back of a 500-page textbook. InnoDB uses B-tree indexes.</p>
+${B('plain', 'Index words', `<ul><li><b>B-tree</b>: values are kept sorted in a short, wide tree of pages, so every search takes the same few steps (about 3 or 4 even for millions of rows). Its inventors, Rudolf Bayer and Edward McCreight (1970s, Boeing), never said what the B stands for; "balanced" is the easy way to remember it, because every branch is the same height.</li><li><b>Full table scan</b>: reading every row from first to last because there is no useful index.</li><li><b>Composite index</b>: one index on two or more columns together, used from the leftmost column.</li><li><b>Clustered</b>: in InnoDB the rows themselves are stored in primary key order, so the primary key index <i>is</i> the table.</li><li><b>Cardinality</b> (for an index): how many different values the column has. High cardinality (emails) makes a great index; low (gender, status) a weak one.</li></ul>`)}
 ${T(['Index type', 'Description'], [['Primary key', 'Created automatically; no duplicates, no NULL'], ['Unique', 'No duplicate values'], ['Normal', 'Speeds up searches; duplicates allowed'], ['Composite', 'Two or more columns'], ['Full-text', 'Searching words in text'], ['Clustered', 'In InnoDB the primary key index IS the table'], ['Secondary', 'Any other index; each entry stores the primary key']])}
 ${R('view_db', `CREATE INDEX idx_emp_name ON employees (emp_name);              -- normal
 CREATE INDEX idx_dept_salary ON employees (dept_id, salary);      -- composite
@@ -263,6 +267,7 @@ ALTER TABLE employees DROP INDEX idx_salary;`)}`,
       {
         h: 'EXPLAIN: see what MySQL will do',
         html: `
+<p><b>EXPLAIN</b> asks MySQL to describe its <b>plan</b> (the steps the optimizer chose) without running the query. <b>EXPLAIN ANALYZE</b> runs it too and reports the real time and row counts.</p>
 ${R('view_db', `EXPLAIN SELECT * FROM employees WHERE emp_name = 'Charu';
 CREATE INDEX idx_emp_name ON employees (emp_name);
 EXPLAIN SELECT * FROM employees WHERE emp_name = 'Charu';`)}
@@ -306,9 +311,11 @@ INSERT INTO staff VALUES (1, 'Asha', '9876543210'), (2, 'Ravi', '9123456789');
 CREATE VIEW v_staff_masked AS
 SELECT id, name, CONCAT(LEFT(phone, 2), '******', RIGHT(phone, 2)) AS phone_masked FROM staff;
 SELECT * FROM v_staff_masked;   -- 98******10`)}
+<p><b>Masking</b> = showing only part of a value (98******10) so people can recognise it without seeing all of it.</p>
 ${C(`CREATE USER 'analyst'@'localhost' IDENTIFIED BY 'a-long-unique-passphrase-here';
 GRANT SELECT ON view_db.v_staff_masked TO 'analyst'@'localhost';
 -- tested on real MySQL: analyst can read the view, but SELECT on staff gives ERROR 1142`, 'on a real server')}
+${B('plain', 'DEFINER and INVOKER', '<p>The <b>definer</b> is the account that <i>created</i> the view or procedure. The <b>invoker</b> is the account that <i>uses</i> it. SQL SECURITY DEFINER runs with the creator\'s rights; SQL SECURITY INVOKER runs with the caller\'s rights. <b>GRANT</b> gives a right, <b>REVOKE</b> takes it back.</p>')}
 <ul><li><b>Watch the view\'s security mode.</b> By default a view runs with SQL SECURITY DEFINER: the creator\'s rights. If an admin created it, users gain access through it. Consider SQL SECURITY INVOKER for untrusted viewers, and review DEFINERs in audits. A user who is also granted the base table can bypass the view.</li><li><b>Indexes make log search practical.</b> A composite index like (src_ip, event_time) on auth_logs turns "all events for this IP in this hour" from a scan into a lookup.</li><li><b>Slow queries can be an attack.</b> Hammering a database with heavy unindexed queries is an application-layer denial of service. Use the slow query log and EXPLAIN during performance incidents.</li><li><b>Leading-wildcard hunts are expensive.</b> LIKE \'%mimikatz%\' over a huge table is slow; that is why SIEMs index fields.</li><li><b>Unique indexes enforce integrity</b>, for example one account per email, which also helps stop duplicate-account abuse.</li></ul>
 ${R('soc_lab', `EXPLAIN SELECT * FROM auth_logs WHERE src_ip = '203.0.113.10' AND event_time >= '2026-11-20 09:00:00';`)}`,
       },
@@ -351,9 +358,10 @@ ${C(`CREATE TABLE employees (
 INSERT INTO employees (emp_name, department, salary) VALUES
  ('Anu','IT',50000),('Ravi','HR',40000),('Meena','IT',60000),('Karthik','Finance',55000);
 -- plus the accounts table used later today`, 'day9_db (already loaded)')}
-<p>A <b>stored procedure</b> is a named, saved block of SQL that you run with CALL. Write once, run many times. Why: no rewriting, fewer network round trips, one place to change, and you can let users run the procedure without touching the table.</p>
+<p>A <b>stored procedure</b> is a named, saved block of SQL that you run with CALL. (<i>Stored</i> = saved inside the database server; <i>procedure</i> = a set of steps, like a recipe.) Write once, run many times. Why: no rewriting, fewer network round trips, one place to change, and you can let users run the procedure without touching the table.</p>
 ${B('fixed', '"It runs faster" is overstated', '<p>In MySQL the gain is mostly fewer round trips and reuse within a connection; MySQL does not keep a pre-compiled plan like some systems. In interviews, promise reuse, consistency and access control, not speed.</p>')}
-<p>MySQL normally ends a command at ${K(';')}. A procedure body has many ${K(';')}, so we switch the delimiter to ${K('//')} and back. DELIMITER is a client command (mysql CLI, Workbench, and this site), not SQL.</p>
+<p>MySQL normally ends a command at ${K(';')}. A procedure body has many ${K(';')}, so we switch the delimiter to ${K('//')} and back. DELIMITER is a client command (mysql CLI, Workbench, and this site), not SQL. A <b>delimiter</b> is the symbol that marks where one command ends.</p>
+${B('plain', 'Words inside a procedure', `<ul><li><b>BEGIN ... END</b>: the start and end of the procedure's body.</li><li><b>Parameter</b>: a value passed into or out of the procedure, like <code>p_dept</code>.</li><li><b>DECLARE</b>: create a local variable that exists only while the procedure runs.</li><li><b>@result</b>: a <i>user variable</i>, which lives until you disconnect. Its name always starts with @.</li><li><b>SELECT ... INTO</b>: store a query's answer in a variable instead of showing it.</li><li><b>Round trip</b>: one message from your app to the server and back. Fewer round trips = less waiting.</li></ul>`)}
 ${R('day9_db', `DELIMITER //
 CREATE PROCEDURE show_all_employees()
 BEGIN
@@ -415,7 +423,7 @@ BEGIN
 END //
 DELIMITER ;
 SELECT emp_name, salary, annual_salary(salary) AS yearly, grade(salary) AS grade FROM employees;`)}
-<p><b>DETERMINISTIC</b> means the same input always gives the same output.</p>
+<p><b>DETERMINISTIC</b> means the same input always gives the same output (it is <i>determined</i> by the input alone). <code>annual_salary(50000)</code> is always 600000. A function that uses NOW() or RAND() is NOT DETERMINISTIC.</p>
 ${B('fixed', 'Do not casually enable log_bin_trust_function_creators', '<p>The notes said to run SET GLOBAL log_bin_trust_function_creators = 1 when you see a binary-logging error. That error appears when a function does not declare DETERMINISTIC, NO SQL or READS SQL DATA. Declare the right characteristic instead; the global flag lowers a safety check.</p>')}`,
       },
       {
@@ -445,6 +453,7 @@ BEGIN
 END //
 DELIMITER ;
 INSERT INTO employees (emp_name, department, salary) VALUES ('Test2', 'IT', -500);   -- ERROR 1644`)}
+${B('plain', 'Decoding SIGNAL SQLSTATE \'45000\'', `<ul><li><b>SIGNAL</b> = raise an error on purpose, which stops the statement.</li><li><b>SQLSTATE</b>: a five-character error code defined by the SQL standard, the same on every database. The first two characters are the class (23 = constraint problem, 42 = syntax or access problem).</li><li><b>'45000'</b> means "unhandled user-defined exception": an error <i>you</i> invented. MySQL reports it as error 1644.</li><li><b>MESSAGE_TEXT</b>: the message the user sees.</li><li><b>Trigger</b>: like a mousetrap's trigger, it fires by itself when something happens. <b>FOR EACH ROW</b> = it fires once per changed row.</li></ul>`)}
 <h4>AFTER UPDATE: audit log</h4>
 ${R('day9_db', `CREATE TABLE salary_log (
   log_id INT PRIMARY KEY AUTO_INCREMENT, emp_id INT,
@@ -479,7 +488,7 @@ ${B('lab', 'Browser lab difference', '<p>The engine underneath cannot change NEW
         h: 'Transactions and SAVEPOINT',
         html: `
 ${T(['Command', 'Purpose'], [['START TRANSACTION', 'Begin'], ['COMMIT', 'Save'], ['ROLLBACK', 'Undo all'], ['SAVEPOINT name', 'Mark a point'], ['ROLLBACK TO name', 'Undo only back to that point']])}
-<p>Autocommit is ON by default (SELECT @@autocommit; returns 1). SET autocommit = 0; makes you COMMIT by hand; SET autocommit = 1; restores it.</p>
+<p><b>Autocommit</b> (automatic commit: each statement is saved the moment it finishes) is ON by default (SELECT @@autocommit; returns 1). <code>@@</code> marks a system variable, a server setting. SET autocommit = 0; makes you COMMIT by hand; SET autocommit = 1; restores it.</p>
 ${C(`CREATE TABLE accounts (
   acc_id INT PRIMARY KEY, holder VARCHAR(30) NOT NULL,
   balance DECIMAL(10,2) NOT NULL,
@@ -541,6 +550,7 @@ EXECUTE stmt USING @ip, @st;          -- asha | SUCCESS
 SET @ip = "' OR '1'='1";
 EXECUTE stmt USING @ip, @st;          -- nothing: the attack is just a strange IP string
 DEALLOCATE PREPARE stmt;`)}
+<p><b>PREPARE</b> = get the query shape ready, with <code>?</code> as placeholders. <b>EXECUTE ... USING</b> = run it with these values. <b>DEALLOCATE</b> = throw the prepared query away and free its memory. <b>Dynamic SQL</b> = SQL text built while the program runs.</p>
 <p>Caution: a stored procedure that builds dynamic SQL with CONCAT() and runs it is injectable again. Use ? and USING inside procedures too. See it side by side in the <a href="#/labs/sqli">SQL injection lab</a>.</p>
 <p><b>Procedures as an access boundary:</b> grant EXECUTE on one procedure and nothing on the tables. Tested on real MySQL: the user could CALL get_failed_logins(...) but got ERROR 1142 on auth_logs directly.</p>
 ${R('soc_lab', `DELIMITER //

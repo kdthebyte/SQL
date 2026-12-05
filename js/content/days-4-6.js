@@ -1,6 +1,6 @@
 /* Days 4 to 6: SELECT, aggregates, joins. */
 (function () {
-  const { R, RC, C, B, T, W, K } = QC.h;
+  const { R, RC, C, B, T, W, K, D, G } = QC.h;
 
   /* ================================================================ DAY 4 */
   QC.day({
@@ -37,14 +37,14 @@ INSERT INTO employees VALUES
       {
         h: 'SELECT basics, AS and DISTINCT',
         html: `
-<p>SELECT reads data and never changes it.</p>
+<p>SELECT reads data and never changes it. It is the one command of <b>DQL</b> (Data Query Language; a <i>query</i> is a question). <code>*</code> is called the star or asterisk, and here it means "every column".</p>
 ${R('select_db', `SELECT * FROM employees;               -- all columns (* = all)`)}
 ${R('select_db', `SELECT emp_name, salary FROM employees;  -- only the columns you need`)}
-<p>A <b>column alias</b> renames a column in the output only. The table does not change.</p>
+<p>A <b>column alias</b> renames a column in the output only. The table does not change. <i>Alias</i> means "also known as", a nickname, and <b>AS</b> is the keyword that gives it.</p>
 ${R('select_db', `SELECT emp_name AS Employee_Name, salary AS Monthly_Salary FROM employees;`)}
 ${B('fixed', 'Where an alias works', "<p>An alias works in ORDER BY (and GROUP BY / HAVING in MySQL) but <b>not in WHERE</b>. If the alias has a space, wrap it in backticks: AS `Monthly Salary`.</p>")}
 ${R('select_db', `SELECT salary AS pay FROM employees WHERE pay > 50000;   -- ERROR 1054`)}
-<p><b>DISTINCT</b> removes duplicate rows from the result.</p>
+<p><b>DISTINCT</b> (distinct = different from each other) removes duplicate rows from the result.</p>
 ${R('select_db', `SELECT DISTINCT department FROM employees;   -- IT, HR, Finance (each once)`)}`,
       },
       {
@@ -70,7 +70,7 @@ ${R('select_db', `SELECT emp_name, hire_date FROM employees WHERE hire_date BETW
 ${R('select_db', `SELECT emp_name, city FROM employees WHERE city IN ('Chennai', 'Madurai', 'Bangalore');`)}
 ${R('select_db', `SELECT emp_name, city FROM employees WHERE city NOT IN ('Chennai', 'Madurai');`)}
 ${R('select_db', `SELECT emp_name FROM employees WHERE salary IS NULL;        -- Anitha`)}
-<p><b>LIKE</b> wildcards: ${K('%')} = zero or more characters, ${K('_')} = exactly one character.</p>
+<p><b>LIKE</b> compares text against a pattern. A <b>wildcard</b> is a symbol that stands for "any character", like a joker in a card game: ${K('%')} = zero or more characters, ${K('_')} = exactly one character. <b>BETWEEN</b> includes both ends. <b>IN</b> means "equal to any value in this list".</p>
 ${T(['Pattern', 'Matches', 'In our table'], [["'A%'", 'Starts with A', 'Arun, Anitha'], ["'%a'", 'Ends with a', 'Meena, Divya, Priya, Anitha'], ["'%an%'", 'Contains "an"', 'Anitha'], ["'_r%'", 'r is the 2nd letter', 'Arun, Priya']])}
 ${W('like-tester')}
 ${B('fixed', 'Three gaps that cause wrong answers', "<ul><li>LIKE is case-insensitive by default (collation ends in _ci): LIKE 'a%' also returns Arun and Anitha.</li><li>NOT IN and NULL: <code>x NOT IN (list)</code> returns no rows at all if the list contains NULL. Day 7 explains why.</li><li>NULL means unknown: <code>salary &gt; 50000</code> and <code>salary &lt;= 50000</code> <b>both</b> skip Anitha. A NULL never matches a normal comparison.</li></ul>")}
@@ -80,6 +80,7 @@ SELECT COUNT(*) AS not_above FROM employees WHERE salary <= 50000;   -- 4 + 3 = 
       {
         h: 'ORDER BY and LIMIT',
         html: `
+<p><b>ASC</b> = ascending: small to big, A to Z, old to new. It is the default. <b>DESC</b> = descending: big to small. <b>LIMIT</b> keeps only the first rows and <b>OFFSET</b> skips rows before that. (Careful: at the start of a statement, <code>DESC employees;</code> is short for DESCRIBE.)</p>
 ${R('select_db', `SELECT emp_name, salary FROM employees ORDER BY salary DESC;   -- highest first`)}
 ${R('select_db', `SELECT emp_name, department, salary FROM employees ORDER BY department ASC, salary DESC;   -- two-level sort`)}
 ${R('select_db', `SELECT emp_name, salary FROM employees ORDER BY salary DESC LIMIT 3;   -- top 3 paid`)}
@@ -97,7 +98,7 @@ ${B('exam', 'Two classic questions', '<p>"What is the difference between = and I
       {
         h: 'Everyday functions (bonus)',
         html: `
-<p>Not in the notes, but you will use them in every job.</p>
+<p>Not in the notes, but you will use them in every job. <b>CONCAT</b> = concatenate, join texts end to end. <b>IFNULL(x, 0)</b> = "if x is NULL, use 0 instead". <b>CASE</b> = an if/else inside a query.</p>
 ${R('select_db', `SELECT emp_name,
        UPPER(emp_name)               AS shout,
        LENGTH(emp_name)              AS letters,
@@ -123,6 +124,7 @@ ${C(`SELECT * FROM users WHERE username = '$u' AND password = '$p';`, 'vulnerabl
 <p>If an attacker types ${K("x' OR '1'='1")} as the password, the database receives <code>... AND password = 'x' OR '1'='1'</code>. Because <b>AND binds before OR</b> (the rule you just learned), the whole condition is true and every row comes back.</p>
 ${W('sqli-mini')}
 <ul><li>The bug is <b>string concatenation</b>, not SQL. The fix is parameterised (prepared) queries, so input is always data and never SQL (Day 9 shows the MySQL syntax).</li><li>Also: allow-list validation, a least-privilege DB user, hide detailed database errors from users, and a WAF as an extra layer, never the only one.</li><li>SELECT * exposes columns you did not mean to expose. Select only what the screen needs.</li><li>Attackers probe the column count with <code>ORDER BY 1,2,3...</code>; odd ORDER BY values in web logs are a detection clue.</li><li>Injection is a permanent OWASP Top 10 category: <b>A05 in the 2025 edition</b> (it was A03 in 2021).</li></ul>
+${B('plain', 'Security words here', `<ul><li><b>SQL injection</b> (SQLi): sneaking SQL code into an app through an input box, so the database runs the attacker's code.</li><li><b>String concatenation</b>: gluing pieces of text together, here the app's SQL and the user's typing.</li><li><b>Parameterised / prepared query</b>: the query is sent first with <code>?</code> placeholders and the values are sent separately, so typing can never change the SQL.</li><li><b>Allow-list validation</b>: accept only known-good input (for example, a category must be one of 5 names) instead of trying to block bad input.</li><li><b>WAF</b> = Web Application Firewall: a filter in front of a website that blocks requests that look like attacks.</li><li><b>OWASP</b> = Open Worldwide Application Security Project, a non-profit. Its <b>Top 10</b> lists the most important web app risks; <b>A05</b> means category 5 of that list.</li><li><b>DVWA</b> = Damn Vulnerable Web Application, a deliberately broken site for legal practice.</li></ul>`)}
 ${B('cyber', 'SOC use of today\'s SQL', "<p>Log tables are filtered exactly like this: time windows with BETWEEN, text hunting with LIKE '%powershell%' (a leading % is slow on big tables, see Day 8), and IS NULL to find events missing a user or host field (a data-quality red flag). This uses the SOC lab database:</p>")}
 ${R('soc_lab', `SELECT * FROM auth_logs
 WHERE status = 'FAILED'
@@ -175,7 +177,7 @@ INSERT INTO employees_day5 (name, department, city, salary, bonus) VALUES
  ('Elan','Finance','Chennai',58000,4000),('Farah','Finance','Coimbatore',61000,6000),
  ('Gokul','IT','Chennai',72000,7000), ('Hema','Sales','Madurai',35000,1500),
  ('Ilan','Sales','Chennai',38000,NULL), ('Janani','IT','Madurai',55000,3000);`, 'agg_db (already loaded)')}
-<p>An <b>aggregate function</b> works on many rows and returns one value, like a teacher adding up the whole class's marks.</p>
+<p>An <b>aggregate function</b> works on many rows and returns one value, like a teacher adding up the whole class's marks. (To <i>aggregate</i> = to collect many things into one total.) The names are short forms: <b>AVG</b> = average, <b>MIN</b> = minimum (smallest), <b>MAX</b> = maximum (largest). COUNT and SUM are plain English.</p>
 ${T(['Function', 'Purpose', 'Result on our data'], [['COUNT(*)', 'Number of rows', '10'], ['SUM(salary)', 'Total', '516000'], ['AVG(salary)', 'Average', '51600.0000'], ['MIN / MAX(salary)', 'Smallest / largest', '35000 / 72000']])}
 ${R('agg_db', `SELECT COUNT(*)              AS total_employees,
        SUM(salary)           AS total_salary,
@@ -222,7 +224,7 @@ FROM employees_day5 GROUP BY department;`)}`,
       {
         h: 'HAVING, and WHERE vs HAVING',
         html: `
-<p>HAVING filters <b>groups</b>, after GROUP BY.</p>
+<p>HAVING filters <b>groups</b>, after GROUP BY. Read it like English: "show departments <i>having</i> more than 2 staff".</p>
 ${R('agg_db', `SELECT department, COUNT(*) AS staff_count
 FROM employees_day5 GROUP BY department HAVING COUNT(*) > 2;          -- IT only`)}
 ${R('agg_db', `SELECT department, ROUND(AVG(salary), 2) AS average_salary
@@ -268,7 +270,8 @@ ${R('soc_lab', `SELECT DATE_FORMAT(event_time, '%Y-%m-%d %H:00') AS hour_bucket,
 FROM auth_logs WHERE status = 'FAILED'
 GROUP BY hour_bucket ORDER BY hour_bucket;   -- 09:00 | 7, 10:00 | 4`)}
 ${T(['SQL', 'Splunk SPL', 'Microsoft KQL'], [["WHERE status='FAILED'", 'status=FAILED', 'where status == "FAILED"'], ['GROUP BY src_ip + COUNT(*)', 'stats count by src_ip', 'summarize count() by src_ip'], ['HAVING COUNT(*) &gt;= 5', 'where count&gt;=5', 'where count_ &gt;= 5'], ['ORDER BY ... DESC LIMIT 10', 'sort - count | head 10', 'top 10 by count_'], ['COUNT(DISTINCT username)', 'dc(username)', 'dcount(username)']])}
-<p>If you understand GROUP BY and HAVING, SPL and KQL are the same ideas with different spelling. The <a href="#/labs/soc">SOC lab</a> has a full mission based on this table.</p>`,
+<p>If you understand GROUP BY and HAVING, SPL and KQL are the same ideas with different spelling. The <a href="#/labs/soc">SOC lab</a> has a full mission based on this table.</p>
+${B('plain', 'Security words here', `<ul><li><b>IP address</b> (Internet Protocol address): the number that identifies a device on a network, like 203.0.113.10.</li><li><b>Documentation IPs</b>: 192.0.2.x, 198.51.100.x and 203.0.113.x are reserved for examples and never belong to a real computer, so labs can use them safely.</li><li><b>Brute force</b>: trying password after password against one account. <b>Password spraying</b>: trying one or two common passwords against many accounts, to avoid lockouts.</li><li><b>Threshold</b>: the number that triggers an alert, such as "5 or more failures".</li><li><b>SPL</b> = Search Processing Language (Splunk). <b>KQL</b> = Kusto Query Language (Microsoft Sentinel and Defender).</li></ul>`)}`,
       },
     ],
     exercises: [
@@ -318,7 +321,8 @@ INSERT INTO employees (name, dept_id, manager_id, salary) VALUES
  ('Elan',3,1,58000),('Farah',3,5,61000),('Hema',4,1,35000),('Ilan',NULL,1,38000);
 INSERT INTO projects VALUES (101,'Website',1),(102,'Payroll',3),(103,'Campaign',4),(104,'Audit',NULL);`, 'join_db (already loaded)')}
 ${B('fixed', 'The original practical destroyed earlier work', '<p>It ran DROP TABLE employees / departments inside company_db, deleting Day 1 and Day 3 data. Day 6 uses its own database, <b>join_db</b>.</p>')}
-<p>Deliberate "unmatched" rows make the join types visible: <b>Legal</b> has no employees, <b>Ilan</b> has no department, <b>Audit</b> has no department.</p>`,
+<p>Deliberate "unmatched" rows make the join types visible: <b>Legal</b> has no employees, <b>Ilan</b> has no department, <b>Audit</b> has no department.</p>
+${B('plain', 'Join words', `<ul><li><b>JOIN</b>: put rows from two tables side by side where a column matches. JOIN adds <i>columns</i>; UNION (later today) adds <i>rows</i>.</li><li><b>INNER</b> = only the inside: the overlap where both tables match.</li><li><b>OUTER</b> = also keep rows from outside the overlap. <b>LEFT</b> keeps every row of the first (left) table, <b>RIGHT</b> every row of the second, <b>FULL</b> both. The word OUTER is optional: LEFT JOIN = LEFT OUTER JOIN.</li><li><b>ON</b>: the matching rule, such as <code>e.dept_id = d.dept_id</code>.</li><li><b>Table alias</b>: the short name after a table, like <code>e</code> in <code>employees e</code>, so you can write <code>e.name</code>.</li><li><b>Anti-join</b>: rows that have <i>no</i> match on the other side (LEFT JOIN + IS NULL).</li></ul>`)}`,
       },
       {
         h: 'The join explorer',
@@ -356,8 +360,9 @@ ${R('join_db', `SELECT e.name, d.dept_name FROM employees e LEFT JOIN department
 UNION ALL
 SELECT NULL, d.dept_name FROM departments d LEFT JOIN employees e ON e.dept_id = d.dept_id
 WHERE e.emp_id IS NULL;`)}
+<p><b>CROSS JOIN</b>: every row of one table paired with every row of the other. Mathematicians call that a <b>Cartesian product</b>, after René Descartes. 8 employees × 4 projects = 32 rows.</p>
 ${R('join_db', `SELECT e.name, p.project_name FROM employees e CROSS JOIN projects p;   -- 8 x 4 = 32 rows`)}
-<p><b>SELF JOIN</b>: employee and manager from the same table. LEFT JOIN keeps the top boss (Arun has no manager).</p>
+<p><b>SELF JOIN</b>: a table joined to itself, using two aliases (e and m) as if it were two tables. Here: employee and manager from the same table. LEFT JOIN keeps the top boss (Arun has no manager).</p>
 ${R('join_db', `SELECT e.name AS employee, m.name AS manager
 FROM employees e LEFT JOIN employees m ON e.manager_id = m.emp_id;`)}
 <p><b>Three tables:</b></p>
@@ -377,7 +382,7 @@ ${B('watch', 'COUNT(*) vs COUNT(e.emp_id) after a LEFT JOIN', '<p>Legal has no e
 <p><b>USING</b>: when both tables name the column the same, ${K('JOIN departments d USING (dept_id)')} replaces the ON.</p>
 ${R('join_db', `SELECT name, dept_name FROM employees JOIN departments USING (dept_id) WHERE dept_name = 'HR';`)}
 <h4>UNION and UNION ALL</h4>
-<p>UNION stacks results vertically. Both queries need the same number of columns with compatible types. Column names come from the first query.</p>
+<p>UNION stacks results vertically (union = joining together into one). <b>UNION</b> removes duplicate rows; <b>UNION ALL</b> keeps them all and is faster. Both queries need the same number of columns with compatible types. Column names come from the first query.</p>
 ${R('join_db', `SELECT dept_id FROM employees UNION SELECT dept_id FROM projects;       -- 5 rows: NULL,1,2,3,4`)}
 ${R('join_db', `SELECT dept_id FROM employees UNION ALL SELECT dept_id FROM projects;   -- 12 rows (8 + 4)`)}
 ${R('join_db', `SELECT name, salary FROM employees UNION SELECT dept_name FROM departments;   -- 1222`)}
@@ -386,7 +391,7 @@ ${T(['Mistake', 'What happens', 'Fix'], [['Forgetting ON', 'Not an error in MySQ
       {
         h: 'Cybersecurity corner: Day 6',
         html: `
-<p><b>Enrichment is joining.</b> A SOC analyst joins raw logs with context: threat intel, asset inventory, user directory.</p>
+<p><b>Enrichment is joining.</b> A SOC analyst joins raw logs with context: threat intel, asset inventory, user directory. <b>Threat intel</b> (threat intelligence) = lists of known-bad IPs, domains and file hashes. Each entry is an <b>IOC</b>, Indicator of Compromise: a clue that an attacker has been there.</p>
 ${R('soc_lab', `-- Which source IPs in my logs are known-bad? (INNER JOIN)
 SELECT DISTINCT l.src_ip, i.threat FROM auth_logs l JOIN ioc_ips i ON l.src_ip = i.ip;`)}
 ${R('soc_lab', `-- Which IPs are NOT on the list? (anti-join; unknown does not mean safe!)

@@ -1,0 +1,15 @@
+{
+  "name": "QueryCraft: learn SQL and MySQL",
+  "short_name": "QueryCraft",
+  "description": "Learn SQL and MySQL in 9 days with a live SQL playground in your browser. Works offline after the first visit.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1020",
+  "theme_color": "#0b1020",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

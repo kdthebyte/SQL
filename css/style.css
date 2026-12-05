@@ -65,7 +65,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 main { max-width: 1240px; margin: 0 auto; padding: 24px 20px 80px; }
 .footer { border-top: 1px solid var(--line); color: var(--faint); font-size: .85rem; padding: 22px 20px 40px; text-align: center; }
 
-@media (max-width: 980px) {
+@media (max-width: 1040px) {
   .menubtn { display: grid; margin-left: auto; }
   .nav { display: none; position: absolute; top: 58px; left: 0; right: 0; flex-direction: column; padding: 10px 16px 16px; background: var(--bg); border-bottom: 1px solid var(--line); }
   .nav.open { display: flex; }
@@ -367,3 +367,74 @@ code, pre, textarea, kbd, .mini, .truth, .log { font-variant-ligatures: none; fo
 .webform input[type=checkbox] { width: auto; accent-color: var(--amber); }
 /* long inline code wraps instead of pushing the page sideways */
 p code, li code, td code, .box-b code { overflow-wrap: anywhere; }
+
+/* ---------- plain-words help: decoder tiles, property cards, plain box ---------- */
+.box-plain { border-left-color: var(--sky); background: linear-gradient(90deg, var(--sky-soft), var(--panel) 55%); }
+.box-plain .box-tag { background: var(--sky-soft); color: var(--sky); }
+.box-plain li { margin: .25em 0; }
+.decode { margin: 18px 0; border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel); overflow: hidden; }
+.decode-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 12px 16px 4px; }
+.decode-tag { font: 700 .66rem var(--f-code); letter-spacing: .08em; text-transform: uppercase; padding: 2px 7px; border-radius: 5px; background: var(--mint-soft); color: var(--mint); }
+.decode-ab { font: 800 1.45rem var(--f-code); color: var(--amber); letter-spacing: .08em; }
+.decode-full { font: 700 1.05rem var(--f-head); color: var(--ink); }
+.decode-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); gap: 8px; padding: 10px 16px 14px; }
+.tile { border: 1px solid var(--line); border-radius: 10px; background: var(--bg2); padding: 10px 12px; display: flex; flex-direction: column; gap: 3px; }
+.tile b { font: 800 1.7rem/1 var(--f-code); color: var(--amber); }
+.tile .w { font: 700 .98rem var(--f-head); color: var(--ink); }
+.tile .m { font-size: .85rem; color: var(--muted); line-height: 1.4; }
+.decode-b { border-top: 1px solid var(--line); padding: 8px 16px 10px; }
+.decode-b p { margin: .45em 0; }
+.pcards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 18px; }
+@media (max-width: 640px) { .pcards { grid-template-columns: minmax(0, 1fr); } }
+.pcard { border: 1px solid var(--line2); border-radius: var(--r); background: var(--panel); padding: 14px 16px; }
+.pcard-h { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.pcard-h .big { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 10px; background: var(--amber); color: var(--amber-ink); font: 800 1.5rem var(--f-code); }
+.pcard-h span { font: 800 1.15rem var(--f-head); }
+.pcard dl { margin: 0; display: grid; gap: 4px; }
+.pcard dt { font: 700 .68rem var(--f-code); letter-spacing: .07em; text-transform: uppercase; color: var(--muted); margin-top: 6px; }
+.pcard dd { margin: 0; font-size: .93rem; line-height: 1.5; }
+
+/* ---------- round 2: tap-to-explain words ---------- */
+.term { display: inline; font: inherit; color: inherit; letter-spacing: inherit; line-height: inherit; text-align: inherit; background: none; border: 0; margin: 0; padding: 0 1px; border-radius: 4px; cursor: help; text-decoration: underline dotted var(--sky); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.term:hover, .term[aria-expanded='true'] { background: var(--sky-soft); text-decoration-style: solid; }
+.term.demo { cursor: default; }
+.termpop { position: absolute; z-index: 80; width: min(360px, calc(100vw - 24px)); background: var(--panel); border: 1px solid var(--line2); border-top: 3px solid var(--sky); border-radius: 12px; box-shadow: var(--shadow); padding: 12px 14px; font-size: .94rem; line-height: 1.5; animation: tpIn .14s ease-out; }
+@keyframes tpIn { from { opacity: 0; transform: translateY(4px); } }
+.tp-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tp-t { font: 800 1.12rem var(--f-head); color: var(--ink); }
+.tp-x { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border: 1px solid var(--line2); background: var(--bg2); border-radius: 8px; font-size: .8rem; color: var(--muted); }
+.tp-x:hover { color: var(--ink); border-color: var(--amber); }
+.tp-full, .gfull { font-weight: 700; color: var(--muted); }
+.tp-full { margin-top: 4px; font-size: .9rem; }
+.tp-full b, .gfull b { color: var(--amber); font: 800 1.08em var(--f-code); }
+.termpop p { margin: 8px 0 0; }
+.tp-eg, .geg { color: var(--muted); font-size: .88rem; }
+.tp-links { display: flex; justify-content: space-between; gap: 6px 12px; flex-wrap: wrap; margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--line2); font-size: .86rem; font-weight: 700; }
+.tp-links a, .gmeta a { text-decoration: none; }
+.tp-links a:hover, .gmeta a:hover { text-decoration: underline; }
+
+/* ---------- round 2: jargon buster page ---------- */
+.gtools { display: flex; gap: 10px 18px; align-items: center; flex-wrap: wrap; margin: 16px 0 4px; }
+.gtools .search { flex: 1 1 260px; }
+.letters { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 0; }
+.letters button { min-width: 32px; height: 32px; padding: 0 6px; border: 1px solid var(--line2); background: var(--panel); border-radius: 8px; font: 700 .85rem var(--f-code); color: var(--muted); }
+.letters button:hover { color: var(--amber-ink); background: var(--amber); border-color: var(--amber); }
+.gl-letter { font: 800 1.5rem var(--f-code); color: var(--amber); margin: 26px 0 10px; padding-bottom: 6px; border-bottom: 1px solid var(--line); scroll-margin-top: 80px; }
+.ggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr)); gap: 12px; }
+.gcard { display: flex; flex-direction: column; gap: 2px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; scroll-margin-top: 96px; }
+.gcard.hit { border-color: var(--sky); box-shadow: 0 0 0 3px var(--sky-soft); animation: gHit 2s ease-out; }
+@keyframes gHit { 0%, 35% { background: var(--sky-soft); } }
+.gt { font: 800 1.16rem var(--f-head); overflow-wrap: anywhere; }
+.gfull { font-size: .9rem; }
+.gcard p { margin: 6px 0 0; font-size: .95rem; }
+.gcard .reveal { align-self: flex-start; margin-top: 8px; }
+.gmeta { margin-top: auto; padding-top: 10px; display: flex; gap: 6px 10px; align-items: center; justify-content: space-between; flex-wrap: wrap; font-size: .85rem; font-weight: 700; }
+
+/* ---------- round 2: offline status ---------- */
+.offcard .pill { text-transform: none; letter-spacing: 0; font-size: .8rem; }
+.side .offcard { padding: 0 4px 2px; }
+@media (min-width: 1041px) and (max-width: 1240px) {
+  .topbar { gap: 10px; }
+  .nav a { padding: 6px 8px; font-size: .86rem; }
+  .brand small { display: none; }
+}

@@ -11,13 +11,15 @@ A real SQL engine (sql.js, SQLite in WebAssembly) runs in the browser and answer
 - **Playground** with 9 lab databases; create your own databases too
 - **SOC investigation lab** (8 steps, brute force, threat intel, EDR gaps) and a **SQL injection lab** (6 goals, vulnerable vs safe mode)
 - **Error decoder**, cheat sheet, interview questions
+- **Jargon buster** (`#/glossary`): 176 short forms and tricky words (RDBMS, ACID, DDL, VARCHAR, SIEM...) with the full form, a plain-English meaning and an example. In every lesson, a word with a dotted underline opens its card when tapped. Lessons also have "Short form decoded" boxes and "In plain words" notes.
+- **Works offline**: after one visit the whole site, playground included, keeps working with no internet, and it can be installed as an app
 - **Progress** page with backup and restore (download a .json file, restore it on any browser)
 
 ## Put it on GitHub Pages
 1. On GitHub create a new **public** repository, for example `sql`.
 2. Extract `sql-site.zip`. Open the `sql` folder.
 3. In the repository click **Add file > Upload files**. Drag in **everything inside** the `sql` folder
-   (`index.html`, `.nojekyll`, `README.md`, `THIRD-PARTY-NOTICES.md` and the folders `css`, `js`, `vendor`).
+   (`index.html`, `sw.js`, `manifest.webmanifest`, `.nojekyll`, `README.md`, `THIRD-PARTY-NOTICES.md` and the folders `css`, `icons`, `js`, `vendor`).
    Check that `js/content/` and `vendor/sql-wasm.wasm` are there.
 4. Click **Commit changes**.
 5. Go to **Settings > Pages**. Source: **Deploy from a branch**, branch **main**, folder **/ (root)**. Save.
@@ -25,9 +27,25 @@ A real SQL engine (sql.js, SQLite in WebAssembly) runs in the browser and answer
 
 ### Updating later
 Upload only the changed files (or the whole folder if `index.html` or `css` changed), commit, then press Ctrl+F5.
+The offline helper always fetches the newest files when you are online, so updates show up as usual.
+
+## Offline mode
+**Online site (recommended):** open the GitHub Pages address once with internet. The Playground side panel and the
+Progress page then say "Ready for offline". From then on the site opens and works in that browser with no internet:
+lessons, playground, exercises, quizzes and labs. To get an app icon: in Chrome or Edge on a computer use the install
+icon in the address bar (or the **Install as an app** button on the Progress page); on Android Chrome use menu > Install app
+or Add to Home screen; on iPhone Safari use Share > Add to Home Screen.
+
+**Copy on your computer:** unzip the folder and double-click `index.html`. It runs straight from the disk with no internet
+(the engine loads from `vendor/sql-wasm-b64.js` because browsers block `.wasm` files on `file://` pages).
+Progress there is kept apart from the online site; use the backup file to move it.
+
+How it works: `sw.js` is a service worker. It saves a copy of every file in the browser, uses the network first when
+you are online and the saved copy when you are not. Clearing the site's browsing data removes the copy (and your
+progress, so download a backup first).
 
 ### Notes
-- Opening `index.html` by double-clicking (a `file://` address) will not work, because browsers block WebAssembly there.
-  To test on your computer, run `python -m http.server` in the folder and open http://localhost:8000
+- Double-clicking `index.html` works (see Offline mode), but the app install and service worker only work over https
+  or http://localhost. To test those on your computer, run `python -m http.server` in the folder and open http://localhost:8000
 - Progress is stored in your browser only (localStorage). Use **Progress > Download backup** to keep it safe.
 - Outside (public) IP addresses in the labs are documentation ranges only (192.0.2.x, 198.51.100.x, 203.0.113.x); inside hosts use private 10.x addresses. Practise attacks only on systems you own or are allowed to test.

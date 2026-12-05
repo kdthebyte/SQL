@@ -328,6 +328,8 @@
         <a class="card labcard" href="#/labs/sqli"><span class="ico" style="background:var(--rose-soft);color:var(--rose)">' OR</span><div><h3>SQL injection lab</h3><p>Break a fake login and product search in your browser, then fix them with prepared statements and learn what the SOC sees.</p></div></a>
         <a class="card labcard" href="#/playground"><span class="ico" style="background:var(--amber-soft);color:var(--amber)">&gt;_</span><div><h3>Playground</h3><p>Any SQL on any lab database, with a schema browser, history and safe update mode like Workbench.</p></div></a>
         <a class="card labcard" href="#/exam"><span class="ico" style="background:var(--mint-soft);color:var(--mint)">A+</span><div><h3>Final exam</h3><p>25 random questions from all nine days. Pass at 70% with a per-day score report.</p></div></a>
+        <a class="card labcard" href="#/glossary"><span class="ico" style="background:var(--sky-soft);color:var(--sky)">A–Z</span><div><h3>Jargon buster</h3><p>${GL.length} short forms and tricky words (RDBMS, ACID, VARCHAR, SIEM...) in plain English, with a self-test mode. Tap any dotted word in a lesson to see its card.</p></div></a>
+        <a class="card labcard" href="#/progress"><span class="ico" style="background:var(--violet-soft);color:var(--violet)">⇣</span><div><h3>Works offline</h3><p>After your first visit the whole site, playground included, runs with no internet. Install it as an app from the Progress page.</p></div></a>
       </div>
       <h2>How to use this site</h2>
       <div class="grid3">
@@ -394,6 +396,7 @@
       if (dayDone(d)) toast(`Day ${n} complete! 🎉`);
     }, 'q' + n));
     $('#resetDayDb').addEventListener('click', () => { resetDb(d.db); toast(`${d.db} is back to its original data.`); });
+    linkTerms($('article', view()));
     // reading progress
     const io = new IntersectionObserver((ents) => {
       ents.forEach((e) => {
@@ -432,6 +435,8 @@
           <div class="tbls" id="tbls"></div>
           <h4 style="margin-top:14px">Settings</h4>
           <label class="switch"><input type="checkbox" id="safeT"> Safe update mode</label>
+          <h4 style="margin-top:14px">Offline</h4>
+          <div id="offslot"></div>
           <h4 style="margin-top:14px">History</h4>
           <div class="history" id="hist"></div>
         </aside>
@@ -440,6 +445,7 @@
           <div class="results" id="pgout"></div>
         </div>
       </div>`;
+    $('#offslot').appendChild(offlineCard(true));
     const dbSel = $('#dbSel');
     const ed = makeEditor({ code: P.pg || "-- Try: SELECT * FROM employees;\nSHOW TABLES;\n", db: S.current, minHeight: '220px', onRun: (sql) => run(sql), onInput: (v) => { P.pg = v; save(); } });
     $('#edslot').appendChild(ed.el);
@@ -523,6 +529,7 @@
     const upd = () => { const n = solved(); $('#socbar').style.width = `${(n / steps.length) * 100}%`; $('#soccount').textContent = `${n} / ${steps.length} steps`; $('#socreport').hidden = n < steps.length; };
     steps.forEach((s, i) => $('#mission').appendChild(exerciseCard(s, P.soc, { num: `Step ${i + 1}`, onSolved: upd })));
     upd();
+    linkTerms(view());
   }
 
   /* ----- SQL injection lab */
@@ -619,6 +626,7 @@
       },
     });
     activateRunBlocks($('#defence'));
+    linkTerms(view());
   }
 
   /* ----- data sets */
@@ -682,7 +690,7 @@
       <div class="wrow" id="cats">${cats.map((c, i) => `<button class="chip${i ? '' : ' on'}" data-c="${c}">${c}</button>`).join('')}</div>
       <div style="display:grid;gap:10px;margin-top:14px" id="iq"></div>
       <div class="box box-exam" style="margin-top:22px"><div class="box-h"><span class="box-tag">Resume / interview honesty</span></div><div class="box-b"><p>Claim only what you have done. "Wrote SQL detections (brute force, password spraying) over a sample auth-log table in MySQL" is honest if you finished the SOC lab and can explain every line.</p></div></div>`;
-    const draw = (c) => { $('#iq').innerHTML = QC.INTERVIEW.filter((x) => c === 'All' || x.cat === c).map((x, i) => `<details class="flip"><summary><span class="pill">${esc(x.cat)}</span>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join(''); };
+    const draw = (c) => { $('#iq').innerHTML = QC.INTERVIEW.filter((x) => c === 'All' || x.cat === c).map((x, i) => `<details class="flip"><summary><span class="pill">${esc(x.cat)}</span>${esc(x.q)}</summary><p>${esc(x.a)}</p></details>`).join(''); linkTerms($('#iq')); };
     draw('All');
     $('#cats').addEventListener('click', (e) => { const b = e.target.closest('button[data-c]'); if (!b) return; $$('#cats .chip').forEach((x) => x.classList.toggle('on', x === b)); draw(b.dataset.c); });
   }
@@ -718,9 +726,14 @@
       <p class="muted">Progress lives in this browser only. Download a backup file to move it to another device or browser, then restore it there.</p>
       <div class="row"><label class="switch"><input type="checkbox" id="incDb" checked> Include my lab databases</label></div>
       <div class="row" style="margin-top:10px"><button class="btn primary" id="bk">Download backup</button><label class="btn" for="rf">Restore from file</label><input type="file" id="rf" accept=".json,application/json" hidden></div>
+      <h2>Use it offline</h2>
+      <p class="muted" style="max-width:760px">After your first visit, this browser keeps a copy of the whole site, so lessons, the playground, exercises and labs work with no internet. Your progress and databases are saved on this device either way.</p>
+      <div id="offslot2" style="margin:10px 0"></div>
+      <ul class="muted" style="max-width:760px;font-size:.92rem"><li><b>Install it like an app:</b> on a computer, use the install icon at the right end of Chrome or Edge's address bar (or the button above when it appears). On Android Chrome: menu ⋮ → <i>Add to Home screen</i> or <i>Install app</i>. On iPhone Safari: Share → <i>Add to Home Screen</i>.</li><li><b>No internet at all, ever?</b> Download the site's zip, unzip it and double-click <code>index.html</code>. That copy runs straight from your computer. Its progress is separate from the online site, so use the backup file to move progress between them.</li><li>The very first visit to the online site needs internet. Clearing this site's browsing data removes the offline copy and your progress, so download a backup first.</li><li>Fonts may fall back to your system fonts when offline. Everything else looks and works the same.</li></ul>
       <h2>Start over</h2>
       <div class="row"><button class="btn" id="rsDb">Reset all lab databases</button><button class="btn" id="rsAll" style="border-color:var(--rose);color:var(--rose)">Erase all progress</button></div>
       <p class="muted" style="font-size:.88rem;margin-top:16px">Saved databases larger than 1.5 MB (for example after the 100,000-row demo) are not kept between visits${App.tooBig.size ? `: ${[...App.tooBig].join(', ')} will reset on reload` : ''}.</p>`;
+    $('#offslot2').appendChild(offlineCard(false));
     $('#bk').addEventListener('click', () => {
       persistNow();
       const data = { app: 'querycraft', v: 1, saved: new Date().toISOString(), progress: P, dbs: {} };
@@ -757,10 +770,187 @@
     });
   }
 
+  /* ---------------------------------------------------------------- jargon buster: tap-to-explain words */
+  const GL = QC.GLOSSARY || [];
+  const GL_BY_ID = Object.fromEntries(GL.map((e) => [e.id, e]));
+  const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const GL_AUTO = GL.filter((e) => e.auto !== false)
+    .map((e) => ({ e, scope: e.scope || 'page', re: new RegExp('(^|[^\\w$/@.-])(' + (e.re || escRe(e.t)) + ')(?![\\w$/]|-\\w)', e.ci ? 'i' : '') }))
+    .sort((a, b) => b.e.t.length - a.e.t.length);
+  const TERM_SKIP = '.nt,pre,code,kbd,samp,a,button,textarea,input,select,option,label,summary,h1,h2,h3,h4,h5,th,script,style,.ed,.widget,.decode,.pcards,.box-plain,.box-h,.term,.termpop,.runblock,.codeblock,.results,.res,.verdict,.hintbox,.quiz,.lessonnav,.toc,.pill,.acts,.webform,.querybox,.outcome,.goal,.tile,.gcard';
+  const fullHtml = (e) => esc(e.full).replace(/\[([^\]]+)\]/g, '<b>$1</b>');
+  function dayLink(e) {
+    const d = e.day;
+    if (typeof d === 'number' && QC.DAYS[d - 1]) return `<a href="#/day/${d}">Day ${d}: ${esc(QC.DAYS[d - 1].short)}</a>`;
+    return { soc: '<a href="#/labs/soc">SOC lab</a>', sqli: '<a href="#/labs/sqli">SQL injection lab</a>', pg: '<a href="#/playground">Playground</a>' }[d] || '';
+  }
+  /* wrap the first use of each known term in a small button that opens its card */
+  function linkTerms(root) {
+    if (!root || !GL_AUTO.length) return;
+    const pageUsed = new Set();
+    const scopes = $$('.section', root);
+    (scopes.length ? scopes : [root]).forEach((scope) => {
+      const used = new Set();
+      const nodes = [];
+      const w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim().length < 2 || n.parentElement.closest(TERM_SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+      while (w.nextNode()) nodes.push(w.currentNode);
+      nodes.forEach((n) => linkNode(n, used, pageUsed));
+    });
+  }
+  function linkNode(node, used, pageUsed) {
+    const text = node.nodeValue;
+    let best = null;
+    for (const x of GL_AUTO) {
+      const set = x.scope === 'page' ? pageUsed : used;
+      if (set.has(x.e.id)) continue;
+      const m = x.re.exec(text);
+      if (!m) continue;
+      const idx = m.index + m[1].length;
+      if (!best || idx < best.idx || (idx === best.idx && m[2].length > best.len)) best = { idx, len: m[2].length, x, set, word: m[2] };
+    }
+    if (!best) return;
+    best.set.add(best.x.e.id);
+    const hit = node.splitText(best.idx);
+    const rest = hit.splitText(best.len);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'term';
+    b.dataset.term = best.x.e.id;
+    b.textContent = best.word;
+    b.title = best.x.e.plainFull || (best.x.e.means.match(/^.*?\.(\s|$)/) || [best.x.e.means])[0].trim();
+    b.setAttribute('aria-haspopup', 'dialog');
+    b.setAttribute('aria-expanded', 'false');
+    hit.replaceWith(b);
+    if (rest.nodeValue.trim().length > 1) linkNode(rest, used, pageUsed);
+  }
+  let pop = null, popFor = null;
+  function closePop() {
+    if (pop) pop.remove();
+    if (popFor) popFor.setAttribute('aria-expanded', 'false');
+    pop = null; popFor = null;
+  }
+  function openPop(btn) {
+    const e = GL_BY_ID[btn.dataset.term];
+    if (!e) return;
+    closePop();
+    pop = h(`<div class="termpop" role="dialog" aria-label="${esc(e.t)}"><div class="tp-h"><span class="tp-t">${esc(e.t)}</span><button class="tp-x" type="button" aria-label="Close">✕</button></div>${e.full ? `<div class="tp-full">${fullHtml(e)}</div>` : ''}<p>${esc(e.means)}</p>${e.eg ? `<p class="tp-eg">e.g. ${esc(e.eg)}</p>` : ''}<div class="tp-links">${dayLink(e)}<a href="#/glossary?t=${e.id}">All terms →</a></div></div>`);
+    document.body.appendChild(pop);
+    popFor = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    const r = btn.getBoundingClientRect(), pw = pop.offsetWidth, ph = pop.offsetHeight, vw = document.documentElement.clientWidth;
+    const left = Math.max(12, Math.min(r.left + r.width / 2 - pw / 2, vw - pw - 12));
+    let top = r.bottom + 8;
+    if (top + ph > window.innerHeight - 8 && r.top - ph - 8 > 0) top = r.top - ph - 8;
+    pop.style.left = `${left + window.scrollX}px`;
+    pop.style.top = `${top + window.scrollY}px`;
+    $('.tp-x', pop).addEventListener('click', () => { const b = popFor; closePop(); if (b) b.focus(); });
+    $('.tp-x', pop).focus({ preventScroll: true });
+  }
+  document.addEventListener('click', (ev) => {
+    const b = ev.target.closest('button.term');
+    if (b) { ev.preventDefault(); if (popFor === b) closePop(); else openPop(b); return; }
+    if (pop && !ev.target.closest('.termpop')) closePop();
+  });
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && pop) { const b = popFor; closePop(); if (b) b.focus(); } });
+  window.addEventListener('hashchange', closePop);
+  window.addEventListener('resize', closePop);
+
+  /* ----- jargon buster page */
+  function pageGlossary(params) {
+    setTitle('Jargon buster');
+    const cats = QC.GLOSS_CATS;
+    let cat = 'all', q = params.q || '', test = false;
+    view().innerHTML = `<span class="pill amber">${GL.length} terms</span>
+      <h1 style="margin:.3em 0 .1em">Jargon buster</h1>
+      <p class="muted" style="max-width:780px">Every short form and tricky word on this site, in plain English: what the letters stand for, what it means and an example. In the lessons, a word with a <span class="term demo">dotted underline</span> opens its card when you tap it.</p>
+      <div class="gtools"><input type="search" class="search" id="gq" placeholder="Search: ACID, VARCHAR, injection..." aria-label="Search terms"><label class="switch"><input type="checkbox" id="gtest"> Self-test: hide the answers</label></div>
+      <div class="wrow" id="gcats"><button class="chip on" data-c="all">All</button>${Object.entries(cats).map(([k, v]) => `<button class="chip" data-c="${k}">${esc(v)} · ${GL.filter((e) => e.cat === k).length}</button>`).join('')}</div>
+      <div class="letters" id="gletters"></div>
+      <p class="muted" id="gcount" aria-live="polite"></p>
+      <div class="glist" id="glist"></div>`;
+    const letterOf = (e) => { const c = e.t[0].toUpperCase(); return /[A-Z]/.test(c) ? c : '#'; };
+    const card = (e) => `<article class="gcard" id="g-${e.id}"><div class="gt">${esc(e.t)}</div>${test ? '<button class="btn small ghost reveal" type="button">Show the answer</button><div class="gans" hidden>' : '<div class="gans">'}${e.full ? `<div class="gfull">${fullHtml(e)}</div>` : ''}<p>${esc(e.means)}</p>${e.eg ? `<p class="geg">e.g. ${esc(e.eg)}</p>` : ''}</div><div class="gmeta"><span class="pill">${esc(cats[e.cat])}</span>${dayLink(e)}</div></article>`;
+    const draw = () => {
+      const qq = q.trim().toLowerCase();
+      const rank = (e) => { const t = e.t.toLowerCase(); return t === qq ? 0 : t.startsWith(qq) ? 1 : e.plainFull.toLowerCase().includes(qq) ? 2 : 3; };
+      const list = GL.filter((e) => (cat === 'all' || e.cat === cat) && (!qq || `${e.t} ${e.plainFull} ${e.means} ${e.eg}`.toLowerCase().includes(qq)))
+        .sort((a, b) => (qq ? rank(a) - rank(b) : 0) || a.t.localeCompare(b.t, 'en', { sensitivity: 'base' }));
+      $('#gcount').textContent = `Showing ${list.length} of ${GL.length} terms`;
+      if (!list.length) { $('#glist').innerHTML = '<p class="muted">No term matches. Try fewer letters.</p>'; $('#gletters').innerHTML = ''; return; }
+      if (qq) { $('#glist').innerHTML = `<div class="ggrid">${list.map(card).join('')}</div>`; $('#gletters').innerHTML = ''; return; }
+      const groups = {};
+      list.forEach((e) => { const k = letterOf(e); (groups[k] = groups[k] || []).push(e); });
+      const ks = Object.keys(groups).sort();
+      $('#gletters').innerHTML = ks.map((k) => `<button type="button" data-l="${k}">${k}</button>`).join('');
+      $('#glist').innerHTML = ks.map((k) => `<h3 class="gl-letter" data-l="${k}">${k}</h3><div class="ggrid">${groups[k].map(card).join('')}</div>`).join('');
+    };
+    $('#gq').value = q;
+    $('#gq').addEventListener('input', (e) => { q = e.target.value; draw(); });
+    $('#gtest').addEventListener('change', (e) => { test = e.target.checked; draw(); });
+    $('#gcats').addEventListener('click', (e) => { const b = e.target.closest('button[data-c]'); if (!b) return; cat = b.dataset.c; $$('#gcats .chip').forEach((x) => x.classList.toggle('on', x === b)); draw(); });
+    $('#gletters').addEventListener('click', (e) => { const b = e.target.closest('button[data-l]'); if (!b) return; const t = $(`.gl-letter[data-l="${b.dataset.l}"]`); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    $('#glist').addEventListener('click', (e) => { const b = e.target.closest('.reveal'); if (!b) return; const a = b.nextElementSibling; if (a) a.hidden = false; b.remove(); });
+    draw();
+    const want = params.t && GL_BY_ID[params.t];
+    if (want) setTimeout(() => { const el = document.getElementById('g-' + want.id); if (el) { el.classList.add('hit'); el.scrollIntoView({ block: 'center' }); } }, 80);
+  }
+
+  /* ---------------------------------------------------------------- offline mode (service worker) */
+  const OFF = { state: 'checking', deferred: null, listeners: new Set() };
+  App.offline = OFF;
+  const offlineSupported = () => 'serviceWorker' in navigator && window.isSecureContext && location.protocol !== 'file:';
+  function setOff(state) { OFF.state = state; OFF.listeners.forEach((f) => f()); }
+  async function checkOfflineCache() {
+    try {
+      const name = (await caches.keys()).find((k) => /^querycraft-v/.test(k));
+      if (!name) { setOff('installing'); return; }
+      const c = await caches.open(name);
+      const ok = (await Promise.all(['index.html', 'vendor/sql-wasm.wasm', 'js/app.js', 'js/engine.js'].map((u) => c.match(u)))).every(Boolean);
+      setOff(ok ? 'ready' : 'installing');
+    } catch (e) { setOff('failed'); }
+  }
+  function initOffline() {
+    window.addEventListener('online', () => setOff(OFF.state));
+    window.addEventListener('offline', () => setOff(OFF.state));
+    window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); OFF.deferred = e; setOff(OFF.state); });
+    window.addEventListener('appinstalled', () => { OFF.deferred = null; toast('Installed. Open QueryCraft from your apps, even with no internet.'); setOff(OFF.state); });
+    if (!offlineSupported()) { setOff(location.protocol === 'file:' ? 'local' : 'unsupported'); return; }
+    navigator.serviceWorker.register('sw.js').then((reg) => {
+      const sw = reg.installing || reg.waiting;
+      if (sw && !navigator.serviceWorker.controller) {
+        setOff('installing');
+        sw.addEventListener('statechange', () => { if (sw.state === 'activated') checkOfflineCache(); if (sw.state === 'redundant') setOff('failed'); });
+      } else checkOfflineCache();
+    }).catch(() => setOff('failed'));
+  }
+  /* a small status card; compact = pill only (playground side panel) */
+  function offlineCard(compact) {
+    const el = h('<div class="offcard" aria-live="polite"></div>');
+    let drawn = false;
+    const draw = () => {
+      if (drawn && !el.isConnected) { OFF.listeners.delete(draw); return; }
+      drawn = true;
+      const M = {
+        ready: ['mint', '✓ Ready for offline', 'This browser has saved a full copy of the site. Lessons, playground, exercises and labs all work with no internet.'],
+        installing: ['amber', 'Saving for offline...', 'Downloading a copy of the site (about 1.5 MB). Keep the page open for a few seconds.'],
+        checking: ['amber', 'Checking offline mode...', ''],
+        local: ['mint', '✓ Running from your computer', 'This is the copy saved on your computer, so it already works with no internet. Progress made here is kept apart from the online site: use Backup and restore to move it.'],
+        unsupported: ['rose', 'Offline is not available here', 'This browser cannot save the site for offline use. Try a current Chrome, Edge, Firefox or Safari, or download the zip and open index.html.'],
+        failed: ['rose', 'Could not save for offline', 'Reload the page while you are online to try again.'],
+      }[OFF.state] || ['amber', OFF.state, ''];
+      el.innerHTML = `<div class="row" style="gap:6px"><span class="pill ${M[0]}">${esc(M[1])}</span>${navigator.onLine === false ? '<span class="pill">No internet right now</span>' : ''}</div>${compact ? '' : `<p class="muted" style="margin:8px 0 0">${esc(M[2])}</p>`}${OFF.deferred ? `<button class="btn small primary inst" type="button" style="margin-top:10px">Install as an app</button>` : ''}`;
+      const b = $('.inst', el);
+      if (b) b.addEventListener('click', async () => { const d = OFF.deferred; if (!d) return; OFF.deferred = null; d.prompt(); try { await d.userChoice; } catch (e) { /* ignore */ } draw(); });
+    };
+    OFF.listeners.add(draw);
+    draw();
+    return el;
+  }
+
   /* ---------------------------------------------------------------- router */
   const ROUTES = [
     [/^#?\/?$/, pageHome], [/^#\/day\/(\d)$/, (m) => pageDay(+m[1])], [/^#\/playground$/, pagePlayground], [/^#\/labs\/soc$/, pageSoc], [/^#\/labs\/sqli$/, pageSqli],
-    [/^#\/datasets$/, pageDatasets], [/^#\/cheatsheet$/, pageCheat], [/^#\/errors$/, pageErrors], [/^#\/interview$/, pageInterview], [/^#\/exam$/, pageExam], [/^#\/progress$/, pageProgress],
+    [/^#\/datasets$/, pageDatasets], [/^#\/cheatsheet$/, pageCheat], [/^#\/errors$/, pageErrors], [/^#\/interview$/, pageInterview], [/^#\/glossary$/, (m, p) => pageGlossary(p)], [/^#\/exam$/, pageExam], [/^#\/progress$/, pageProgress],
   ];
   function route() {
     (App._observers || []).forEach((o) => o.disconnect());
@@ -795,14 +985,29 @@
   }
 
   /* ---------------------------------------------------------------- boot */
+  /* file:// pages cannot fetch the .wasm file, so the copy on disk loads it from a script instead */
+  function wasmFromScript() {
+    const decode = () => { const bin = atob(window.QC_WASM_B64); window.QC_WASM_B64 = null; const u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); return u; };
+    return new Promise((ok, bad) => {
+      const s = document.createElement('script');
+      s.src = 'vendor/sql-wasm-b64.js';
+      s.onload = () => (window.QC_WASM_B64 ? ok(decode()) : bad(new Error('vendor/sql-wasm-b64.js did not load')));
+      s.onerror = () => bad(new Error('vendor/sql-wasm-b64.js is missing'));
+      document.head.appendChild(s);
+    });
+  }
   async function boot() {
     setTheme(LS.get('querycraft-theme', window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'));
     $('#themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'light' ? 'dark' : 'light'));
     $('.menubtn').addEventListener('click', () => $('.nav').classList.toggle('open'));
+    $('.skip').addEventListener('click', (e) => { e.preventDefault(); $('#view').focus(); });
+    initOffline();
     try {
-      App.SQL = await window.initSqlJs({ locateFile: (f) => 'vendor/' + f });
+      const cfg = { locateFile: (f) => 'vendor/' + f };
+      if (location.protocol === 'file:') cfg.wasmBinary = await wasmFromScript();
+      App.SQL = await window.initSqlJs(cfg);
     } catch (e) {
-      view().innerHTML = `<div class="card"><h2>The SQL engine could not start</h2><p>Your browser blocked WebAssembly or the file vendor/sql-wasm.wasm is missing. Open the site over http(s) (GitHub Pages works), not as a file:// page, and use a current Chrome, Edge, Firefox or Safari.</p><p class="muted">${esc(e.message || String(e))}</p></div>`;
+      view().innerHTML = `<div class="card"><h2>The SQL engine could not start</h2><p>Your browser blocked WebAssembly or a file in the vendor folder is missing (sql-wasm.js, sql-wasm.wasm, or sql-wasm-b64.js for the copy on your computer). Upload the whole folder again and use a current Chrome, Edge, Firefox or Safari.</p><p class="muted">${esc(e.message || String(e))}</p></div>`;
       return;
     }
     App.bytes = QC.buildDatasets(App.SQL);

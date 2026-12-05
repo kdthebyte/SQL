@@ -1,6 +1,6 @@
 /* Days 1 to 3: basics, tables and constraints, changing data. */
 (function () {
-  const { R, RC, C, B, T, W, K } = QC.h;
+  const { R, RC, C, B, T, W, K, D, G } = QC.h;
 
   /* ================================================================ DAY 1 */
   QC.day({
@@ -24,28 +24,45 @@ ${B('cyber', 'Data vs information in a SOC', '<p>One log line is <i>data</i>. An
       {
         h: 'DBMS vs RDBMS, and ACID',
         html: `
-<p>A <b>DBMS</b> (Database Management System) is the software that stores and manages databases. An <b>RDBMS</b> is a DBMS that keeps data in <i>tables</i> linked by <i>keys</i>. MySQL, PostgreSQL, Oracle, SQL Server and MariaDB are all RDBMSs.</p>
+<p>A <b>DBMS</b> is the software that stores and manages databases. An <b>RDBMS</b> is a DBMS that keeps data in <i>tables</i> linked by <i>keys</i>. MySQL, PostgreSQL, Oracle, SQL Server and MariaDB are all RDBMSs. First, what do the letters mean?</p>
+${D('RDBMS', 'Relational Database Management System', [['R', 'Relational', 'Data is kept in tables, and the tables are linked to each other'], ['D', 'Data', 'The facts: names, salaries, log lines'], ['B', 'Base', 'Data + base = database: one organised home for the data'], ['M', 'Management', 'Storing, checking, protecting and finding the data'], ['S', 'System', 'The software (program) that does all of that']], `
+<p><b>Why "Relational"?</b> In maths, a table of rows is called a <i>relation</i>. Edgar F. Codd at IBM used that word in 1970 when he invented this way of storing data, so "relational" literally means <b>built from tables</b>. In daily work you also <i>relate</i> tables to each other with keys: <code>employees.dept_id</code> points to <code>departments.dept_id</code>.</p>
+<p><b>Take away the R</b> and you get <b>DBMS</b>, Database Management System: any software that manages data, even if it does not use tables.</p>`)}
+${T(['Word', 'What it is', 'Library picture', 'On this site'], [['Data', 'The raw facts', 'The words printed in the books', "55000, 'Asha'"], ['Database', 'An organised collection of data', 'The library: books on labelled shelves', 'company_db'], ['DBMS / RDBMS', 'The software that runs databases', 'The librarian, plus the rules for borrowing', 'MySQL']])}
+${B('exam', 'MySQL is not a database', '<p>Interviewers love this one. <b>MySQL is an RDBMS</b> (the software). <b>company_db is a database</b> (the data it manages). One MySQL server can hold many databases.</p>')}
 ${T(['Point', 'DBMS', 'RDBMS'], [['Storage', 'Files, trees, other formats', 'Tables (rows and columns)'], ['Relationships', 'Usually none', 'Primary and foreign keys'], ['Duplicate data', 'More', 'Less (normalisation)'], ['Many users', 'Limited', 'Fully supported'], ['Security', 'Basic', 'Users, roles, privileges'], ['ACID', 'Not always', 'Yes (with InnoDB)'], ['Examples', 'File systems, hierarchical DBs', 'MySQL, Oracle, SQL Server']])}
 ${B('fixed', 'MS Access is not a plain DBMS example', '<p>Access supports tables and relationships, so it is a small desktop <i>RDBMS</i>. In exams, give file systems or hierarchical databases as DBMS examples.</p>')}
 <h4>ACID: the most asked interview question of Day 1</h4>
-${T(['Letter', 'Property', 'Meaning'], [['A', 'Atomicity', 'A transaction happens fully or not at all'], ['C', 'Consistency', 'Data always follows the rules after a transaction'], ['I', 'Isolation', 'Two transactions do not disturb each other'], ['D', 'Durability', 'Once committed, data survives a crash or power cut']])}
-<p>Bank example: moving ₹500 from A to B must take money from A <i>and</i> give it to B. If the power fails in the middle, the whole transfer is cancelled. That is atomicity. You will run this exact demo on Day 9.</p>
+<p>ACID has nothing to do with chemistry here. It is made from the first letters of four promises an RDBMS keeps for every <b>transaction</b>.</p>
+${B('plain', 'First: what is a transaction?', '<p>A <b>transaction</b> is a group of SQL steps that belong together as <b>one piece of work</b>. Sending ₹500 from Anu to Ravi is two steps: take ₹500 from Anu, then give ₹500 to Ravi. Together they are one transaction. Day 3 and Day 9 show the commands.</p>')}
+${D('ACID', 'Atomicity, Consistency, Isolation, Durability', [['A', 'Atomicity', 'All the steps happen, or none of them do'], ['C', 'Consistency', 'Every rule is still true afterwards'], ['I', 'Isolation', 'Two users working at the same moment do not mix up each other\'s work'], ['D', 'Durability', 'Once saved, it stays saved, even after a crash']], '<p>Theo Härder and Andreas Reuter coined the name in 1983. Each card below follows one transfer of ₹500 from Anu, who has ₹1,000, to Ravi.</p>')}
+${G([
+  ['A', 'Atomicity', `<dl><dt>The word</dt><dd>From <i>atom</i>, Greek for "cannot be cut". The transaction is one piece that cannot be split.</dd><dt>In plain words</dt><dd>All the steps happen, or none of them do. Never half.</dd><dt>Bank example</dt><dd>The power fails after ₹500 leaves Anu but before it reaches Ravi. When the server restarts it cancels the half-done transfer, so Anu still has ₹1,000.</dd><dt>Without it</dt><dd>₹500 simply vanishes.</dd><dt>How MySQL does it</dt><dd>InnoDB keeps an <b>undo log</b>, a note of the old values. ROLLBACK, or crash recovery, uses it to put everything back.</dd></dl>`],
+  ['C', 'Consistency', `<dl><dt>The word</dt><dd><i>Consistent</i> = always following the same rules.</dd><dt>In plain words</dt><dd>A transaction takes the data from one valid state to another valid state. Every rule you defined is still true at the end.</dd><dt>Bank example</dt><dd>The rule <code>CHECK (balance &gt;= 0)</code> stops Anu sending ₹1,500 when she has ₹1,000. Total money before = total money after.</dd><dt>Without it</dt><dd>Negative balances, or an order for a customer who does not exist.</dd><dt>How MySQL does it</dt><dd>Constraints (PRIMARY KEY, FOREIGN KEY, UNIQUE, NOT NULL, CHECK) are checked on every change. A change that breaks one fails with an error such as 3819 or 1452.</dd></dl>`],
+  ['I', 'Isolation', `<dl><dt>The word</dt><dd><i>Isolated</i> = kept apart.</dd><dt>In plain words</dt><dd>Transactions running at the same moment do not see each other's half-finished work. The result is the same as if they had run one after the other.</dd><dt>Bank example</dt><dd>Anu takes ₹800 from an ATM while an ₹800 bill payment runs on the same ₹1,000 account in the same second. The second one waits, sees only ₹200 left, and is refused.</dd><dt>Without it</dt><dd>Both read ₹1,000, both succeed, and ₹1,600 leaves an account that only had ₹1,000 (a "lost update").</dd><dt>How MySQL does it</dt><dd>Row <b>locks</b>, plus <b>MVCC</b> (Multi-Version Concurrency Control: every reader sees a consistent snapshot of the data). The default isolation level is REPEATABLE READ.</dd></dl>`],
+  ['D', 'Durability', `<dl><dt>The word</dt><dd><i>Durable</i> = long-lasting.</dd><dt>In plain words</dt><dd>Once COMMIT says OK, the change is permanent. A crash, power cut or restart cannot undo it.</dd><dt>Bank example</dt><dd>Ravi gets the SMS "₹500 credited". One second later the bank's server crashes. After the restart his ₹500 is still there.</dd><dt>Without it</dt><dd>Customers are told "done" and then the money is gone.</dd><dt>How MySQL does it</dt><dd>At COMMIT, InnoDB writes the change to the <b>redo log</b> on disk. After a crash it replays that log.</dd></dl>`],
+])}
+<p>You will run this exact transfer yourself, including a crash in the middle, on Day 9.</p>
 ${B('trick', 'Remember ACID', '<p><b>A</b>ll-or-nothing, <b>C</b>orrect rules, <b>I</b>ndependent users, <b>D</b>on\'t lose it.</p>')}`,
       },
       {
         h: 'Tables, rows, columns and keys',
         html: `
 ${T(['Term', 'Also called', 'Meaning', 'Example'], [['Table', 'Relation', 'One collection of related data', K('employees')], ['Row', 'Record, tuple', 'One complete entry', "Asha's whole line"], ['Column', 'Field, attribute', 'One kind of information', K('salary')], ['Cell', 'Value', 'One single piece of data', '55000'], ['Degree', '', 'Number of columns', '8'], ['Cardinality', '', 'Number of rows', '10']])}
-${B('fixed', '"Cardinality" has two meanings', '<p>For a table it is the number of rows. In ER diagrams it means the relationship type (1:1, 1:N, M:N). Exams use both.</p>')}
+${B('fixed', '"Cardinality" has two meanings', '<p>For a table it is the number of rows. In <b>ER diagrams</b> (Entity Relationship diagrams: drawings of the tables and how they connect) it means the relationship type: 1:1 one-to-one, 1:N one-to-many, M:N many-to-many. Exams use both.</p>')}
 <ul><li><b>Primary key (PK)</b>: unique for every row and never empty, for example ${K('emp_id')}.</li><li><b>Foreign key (FK)</b>: a column that points to the primary key of another table, for example ${K('dept_id')} pointing to ${K('departments')}.</li></ul>
+${B('plain', 'Why "key", why "primary", why "foreign"?', `<ul><li><b>Key</b>: a value that unlocks exactly one row, like a roll number in a class register.</li><li><b>Primary</b> = main. A table can have several unique columns (emp_id, email), but you pick one as the main identifier.</li><li><b>Foreign</b> = from somewhere else. The value in <code>employees.dept_id</code> really belongs to another table, <code>departments</code>. It is a borrowed key that links the two tables.</li><li><b>Tuple</b> is the maths word for an ordered list of values, so a row. <b>Attribute</b> means a property, so a column. <b>Degree</b> and <b>cardinality</b> are just counts of columns and rows.</li></ul>`)}
 ${W('schema-map', { db: 'company_db' })}`,
       },
       {
         h: 'What is SQL? The 5 command groups',
         html: `
-<p><b>SQL</b> (Structured Query Language, said "S-Q-L" or "sequel") is the language you use to talk to a relational database. It is <i>declarative</i>: you say <b>what</b> you want, the database works out <b>how</b>.</p>
-<ul><li>Keywords are not case sensitive (${K('select')} = ${K('SELECT')}), but the habit is UPPERCASE keywords.</li><li>Every statement ends with a semicolon ${K(';')}.</li><li>Each product has its own flavour: MySQL, T-SQL (SQL Server), PL/SQL (Oracle). This site teaches MySQL 8.</li></ul>
+<p><b>SQL</b> is the language you use to talk to a relational database. Say it "S-Q-L" or "sequel"; both are correct.</p>
+${D('SQL', 'Structured Query Language', [['S', 'Structured', 'A fixed grammar: keywords and clauses in a set order'], ['Q', 'Query', 'A question you ask the data, like "who earns over 50,000?"'], ['L', 'Language', 'Words and rules that both you and the database understand']], `<p>Donald Chamberlin and Raymond Boyce designed it at IBM in the early 1970s and called it <b>SEQUEL</b> (Structured English Query Language). The name was changed because of a trademark, which is why many people still say "sequel". It became an ANSI standard in 1986 (ANSI = American National Standards Institute) and an ISO standard in 1987.</p>`)}
+<p>SQL is <b>declarative</b>: you say <b>what</b> you want and the database works out <b>how</b>. It is like ordering "one masala dosa" at a restaurant instead of handing the cook a recipe. MySQL's optimizer is the cook.</p>
+<ul><li>Keywords are not case sensitive (${K('select')} = ${K('SELECT')}), but the habit is UPPERCASE keywords.</li><li>Every statement ends with a semicolon ${K(';')}.</li><li>Each product has its own flavour (dialect): MySQL, T-SQL (Transact-SQL, Microsoft SQL Server), PL/SQL (Procedural Language/SQL, Oracle). The basics are the same everywhere. This site teaches MySQL 8.</li></ul>
 ${T(['Group', 'Full form', 'Purpose', 'Commands'], [['DDL', 'Data Definition Language', 'Create or change structure', 'CREATE, ALTER, DROP, TRUNCATE, RENAME'], ['DML', 'Data Manipulation Language', 'Change the data', 'INSERT, UPDATE, DELETE'], ['DQL', 'Data Query Language', 'Read data', 'SELECT'], ['DCL', 'Data Control Language', 'Control access', 'GRANT, REVOKE'], ['TCL', 'Transaction Control Language', 'Save or undo work', 'START TRANSACTION, COMMIT, ROLLBACK, SAVEPOINT']])}
+${B('plain', 'The words inside the five names', `<ul><li>Every name ends in <b>L = Language</b>, and the first letter is mostly <b>D = Data</b>.</li><li><b>Definition</b> (DDL): describing the <i>shape</i> of the data: which tables, which columns, which types.</li><li><b>Manipulation</b> (DML): handling and changing the <i>contents</i>, the rows.</li><li><b>Query</b> (DQL): asking a question and reading the answer.</li><li><b>Control</b> (DCL): deciding <i>who</i> may do what.</li><li><b>Transaction Control</b> (TCL): saving or undoing a group of changes that belong together.</li></ul>`)}
 ${B('trick', 'One house, five jobs', '<p>DDL builds the house, DML moves the furniture, DQL looks at the furniture, DCL hands out keys, TCL saves or undoes your changes.</p>')}
 <p>Some books put SELECT under DML. Exams follow their textbook, so mention both views.</p>
 ${W('sql-sorter')}`,
@@ -57,6 +74,7 @@ ${W('sql-sorter')}`,
 ${W('mysql-layers')}
 ${T(['Engine', 'Transactions', 'Foreign keys', 'Use'], [['InnoDB (default)', 'Yes', 'Yes', 'Almost everything'], ['MyISAM', 'No', 'No', 'Old, read-heavy tables'], ['MEMORY', 'No', 'No', 'Temporary fast tables in RAM']])}
 ${T(['Term', 'Meaning'], [['Server', 'The running MySQL program (mysqld)'], ['Client', 'Any tool that connects: Workbench, the mysql command line, Python, PHP'], ['Schema', 'In MySQL, "schema" and "database" mean the same thing'], ['Port / admin user', '3306 / root'], ['System databases (do not touch)', 'mysql, information_schema, performance_schema, sys']])}
+${B('plain', 'Words on this page', `<ul><li><b>MySQL</b>: "My" is the name of co-founder Michael "Monty" Widenius's daughter, and SQL is the language. It was first released in 1995 by the Swedish company MySQL AB, and Oracle owns it today. MariaDB, a free copy (fork) of MySQL, is named after his younger daughter, Maria.</li><li><b>Storage engine</b>: the part of MySQL that actually writes rows to disk and reads them back. You can choose one per table.</li><li><b>InnoDB</b> is named after Innobase, the Finnish company that built it. <b>MyISAM</b> = "My" + ISAM (Indexed Sequential Access Method, an older IBM way of storing files).</li><li><b>mysqld</b>: the server program. The final <b>d</b> stands for <i>daemon</i>, a program that runs quietly in the background.</li><li><b>Port 3306</b>: a numbered "door" on the computer. The MySQL server waits for connections at door 3306.</li><li><b>RAM</b> (Random Access Memory): fast memory that is wiped when the power goes off. The disk keeps data after power off.</li></ul>`)}
 ${B('lab', 'What runs on this site', '<p>This site has a real SQL engine running inside your browser (SQLite compiled to WebAssembly) with a MySQL-style layer on top: MySQL error codes, safe update mode, procedures, triggers and more. It is great for learning, but a few things differ from a real server. Each lesson tells you when. Install real MySQL too (next section) and run the same scripts there.</p>')}`,
       },
       {
@@ -75,7 +93,8 @@ sudo mysql            # first login on Ubuntu uses the system account`, 'termina
 <h4>Connect</h4>
 ${C(`mysql -u root -p     # type the password; the prompt becomes mysql>
 exit;                # or quit;`, 'terminal')}
-<p>In Workbench: click <b>+</b> next to MySQL Connections, host ${K('127.0.0.1')}, port ${K('3306')}, user ${K('root')}, Test Connection. Ctrl + Enter runs the current statement, the lightning bolt runs everything.</p>`,
+<p>In Workbench: click <b>+</b> next to MySQL Connections, host ${K('127.0.0.1')}, port ${K('3306')}, user ${K('root')}, Test Connection. Ctrl + Enter runs the current statement, the lightning bolt runs everything.</p>
+${B('plain', 'Words used in these steps', `<ul><li><b>Workbench</b>: MySQL's free graphical tool (a GUI, Graphical User Interface) for writing queries and seeing results in a grid.</li><li><b>Command line</b> (CLI, Command-Line Interface): typing commands as text, like <code>mysql -u root -p</code>.</li><li><b>PATH</b>: the list of folders Windows searches when you type a program's name.</li><li><b>WSL</b> (Windows Subsystem for Linux): runs a real Ubuntu inside Windows.</li><li><b>sudo</b> ("superuser do"): run one command as the administrator. <b>apt</b> (Advanced Package Tool): Ubuntu's app installer. <b>systemctl</b>: starts, stops and checks background services.</li><li><b>127.0.0.1</b>, also called <b>localhost</b>: "this same computer".</li><li><b>root</b>: the all-powerful admin account, in MySQL and in Linux.</li></ul>`)}`,
       },
       {
         h: 'First commands',
@@ -93,6 +112,7 @@ SELECT DATABASE();      -- which one is selected?
 SHOW TABLES;            -- empty for now`)}
 ${T(['Command / clause', 'What it does'], [['CREATE DATABASE', 'Makes a new empty database'], ['IF NOT EXISTS', 'No error if the name is taken (a warning instead)'], ['CHARACTER SET utf8mb4', 'Stores every language and emoji (Tamil, Hindi, English)'], ['USE', 'Picks the database the next commands work on'], ["-- (dash dash space), #, /* ... */", 'Comments: single line, single line, multi-line']])}
 ${B('fixed', 'Collation note', '<p>The notes used <code>utf8mb4_unicode_ci</code>. It works, but MySQL 8\'s default is <code>utf8mb4_0900_ai_ci</code>. A collation decides how text is compared and sorted. Names ending in <code>_ci</code> are case-insensitive, so \'A\' equals \'a\'.</p>')}
+${B('plain', 'Decoding utf8mb4_0900_ai_ci', `<ul><li><b>utf8mb4</b>: UTF-8 (Unicode Transformation Format, 8-bit) is the standard way to store text in every language. <b>mb4</b> = multi-byte, up to <b>4</b> bytes per character, which emoji need. MySQL's older <code>utf8</code> stops at 3 bytes, so avoid it.</li><li><b>Collation</b>: the rules for comparing and sorting text. Is 'a' equal to 'A'? Does 'é' sort with 'e'?</li><li><b>0900</b>: uses the Unicode 9.0 sorting rules. <b>ai</b> = accent-insensitive ('é' = 'e'). <b>ci</b> = case-insensitive ('A' = 'a').</li></ul>`)}
 <p>Dropping a database (only practise on a throwaway one):</p>
 ${R('company_db', `CREATE DATABASE temp_db;
 DROP DATABASE temp_db;
@@ -135,8 +155,9 @@ ${T(['Error', 'Meaning', 'Fix'], [['1045 Access denied', 'Wrong password', 'Re-e
       {
         h: 'Cybersecurity corner: Day 1',
         html: `
-<p>Map today to the <b>CIA triad</b>. Confidentiality = users, passwords, privileges (DCL). Integrity = constraints and ACID. Availability = durability, backups, recovery.</p>
-${B('cyber', 'Hardening a new MySQL server (what a VAPT report checks)', `<ul><li>Run <code>mysql_secure_installation</code>, set a strong root password, remove anonymous users and the test database.</li><li>Keep <code>bind-address = 127.0.0.1</code> unless remote access is truly needed. Never expose 3306 to the internet. Attackers constantly scan database ports: 3306 MySQL, 5432 PostgreSQL, 1433 SQL Server, 27017 MongoDB.</li><li>Apps must never connect as <code>root</code>. One account per app, with only the rights it needs (least privilege).</li><li>Use the modern password plugin <code>caching_sha2_password</code>; <code>mysql_native_password</code> is legacy.</li></ul>`)}
+<p>Map today to the <b>CIA triad</b>, the three goals of all security work. It has nothing to do with the spy agency: <i>triad</i> just means a group of three.</p>
+${D('CIA', 'Confidentiality, Integrity, Availability', [['C', 'Confidentiality', 'Only the right people can read the data. In SQL: users, passwords, GRANT (DCL)'], ['I', 'Integrity', 'The data stays correct and untampered. In SQL: constraints and ACID'], ['A', 'Availability', 'The data is there when it is needed. In SQL: durability, backups, recovery']])}
+${B('cyber', 'Hardening a new MySQL server (what a VAPT report checks)', `<p><b>VAPT</b> = Vulnerability Assessment and Penetration Testing: finding weaknesses (assessment), then safely trying to break in through them (penetration testing). <b>Hardening</b> = closing those weaknesses before an attacker finds them.</p><ul><li>Run <code>mysql_secure_installation</code>, set a strong root password, remove anonymous users and the test database.</li><li>Keep <code>bind-address = 127.0.0.1</code> unless remote access is truly needed. Never expose 3306 to the internet. Attackers constantly scan database ports: 3306 MySQL, 5432 PostgreSQL, 1433 SQL Server, 27017 MongoDB.</li><li>Apps must never connect as <code>root</code>. One account per app, with only the rights it needs (least privilege).</li><li>Use the modern password plugin <code>caching_sha2_password</code>; <code>mysql_native_password</code> is legacy.</li></ul>`)}
 <p>Audit queries worth knowing. They work here too:</p>
 ${R('company_db', `SELECT user, host FROM mysql.user;          -- who can log in, and from where
 SHOW GRANTS FOR 'root'@'localhost';         -- what can they do`)}
@@ -214,7 +235,7 @@ WHERE column_name LIKE '%pass%' OR column_name LIKE '%email%';   -- hunt for sen
         h: 'Designing a table',
         html: `
 <ol><li>Decide what <b>one row</b> represents (one employee, one order).</li><li>List the columns.</li><li>Pick a data type for each.</li><li>Choose a primary key.</li><li>Add constraints to protect the data.</li><li>Link it to other tables.</li></ol>
-<p>Creating or changing structure is <b>DDL</b>.</p>`,
+<p>Creating or changing structure is <b>DDL</b> (Data Definition Language: it <i>defines</i> the shape of your data).</p>`,
       },
       {
         h: 'Data types',
@@ -230,20 +251,22 @@ mysql> SELECT f * 3, d * 3 FROM t;
 +---------------------+------+
 | 0.30000000447034836 | 0.30 |
 +---------------------+------+`, 'real MySQL output')}
-<p>FLOAT cannot hold 0.1 exactly, so tiny errors creep in. A balance that drifts by a fraction of a paisa on every transaction is an integrity bug. Money is always DECIMAL.</p>
+<p>FLOAT cannot hold 0.1 exactly, so tiny errors creep in. A balance that drifts by a fraction of a paisa on every <span class="nt">transaction</span> is an integrity bug. Money is always DECIMAL.</p>
 <h4>Text, dates and others</h4>
 ${T(['Type', 'Meaning', 'Example'], [['CHAR(n)', 'Fixed length', "PIN code CHAR(6)"], ['VARCHAR(n)', 'Variable length up to n', 'Name, email, city'], ['TEXT', 'Long text', 'Comments'], ['DATE', 'Date only', "'2026-10-28'"], ['TIME', 'Time only', "'14:30:00'"], ['DATETIME', 'Date and time, stored as written', 'Event time'], ['TIMESTAMP', 'Stored in UTC, shown in your time zone; 1970 to 2038', 'Row creation time'], ['JSON, BLOB', 'JSON documents, binary data', 'Config, files']])}
-${B('fixed', 'TIMESTAMP explained properly', '<p>TIMESTAMP is converted to UTC when saved and back to the session time zone when read, and only covers 1970 to 2038. DATETIME stores exactly what you give it.</p>')}
+${B('fixed', 'TIMESTAMP explained properly', '<p>TIMESTAMP is converted to UTC when saved and back to the session time zone when read, and only covers 1970 to 2038 (it is stored as a count of seconds since 1 January 1970, and that counter runs out in January 2038). DATETIME stores exactly what you give it.</p>')}
+${B('plain', 'What the type names mean', `<ul><li><b>INT</b> = integer, a whole number with no decimal point. <b>TINY</b>, <b>SMALL</b> and <b>BIG</b> describe the size: TINYINT uses 1 byte, SMALLINT 2, INT 4 and BIGINT 8.</li><li><b>UNSIGNED</b> = no minus sign allowed, so the range moves up: TINYINT UNSIGNED holds 0 to 255.</li><li><b>DECIMAL(p, s)</b>: <b>p</b> = precision, the total number of digits; <b>s</b> = scale, the digits after the point. Stored exactly, digit by digit.</li><li><b>FLOAT</b> = floating point: the decimal point "floats" so one type can hold huge and tiny numbers, at the cost of small rounding errors. <b>DOUBLE</b> = double precision: more digits, still approximate.</li><li><b>CHAR</b> = character, always exactly n characters (short text is padded with spaces). <b>VARCHAR</b> = <i>variable</i> character: uses only the space the text needs, up to n.</li><li><b>BLOB</b> = Binary Large OBject: raw bytes such as an image. <b>JSON</b> = JavaScript Object Notation: structured text like <code>{"theme": "dark"}</code>.</li><li><b>UTC</b> = Coordinated Universal Time, the world's reference clock. India is UTC+05:30.</li><li><b>BOOLEAN</b> is named after George Boole, who wrote the maths of true/false in the 1800s. MySQL stores it as TINYINT(1).</li></ul>`)}
 <p><b>Why is a phone number text?</b> You never do maths on it, it can start with 0 or contain +. Use VARCHAR(16) (15 digits plus +). For big files, keep the file elsewhere and store only its path.</p>`,
       },
       {
         h: 'NULL: the missing value',
         html: `
-<p><b>NULL</b> means missing, unknown or not applicable. It is <b>not</b> zero and <b>not</b> an empty string.</p>
+<p><b>NULL</b> means missing, unknown or not applicable. It is <b>not</b> zero and <b>not</b> an empty string. (The word comes from the Latin <i>nullus</i>, "none".)</p>
 ${T(['Value', 'Meaning'], [['0', 'A number equal to zero'], ["''", 'An empty piece of text'], ['NULL', 'No known value']])}
 <p>Test it with ${K('IS NULL')}, never ${K('= NULL')}. Vikram has no email. Compare the two queries:</p>
 ${R('company_db', `SELECT first_name FROM employees WHERE email = NULL;    -- 0 rows: NULL = NULL is unknown
 SELECT first_name FROM employees WHERE email IS NULL;   -- Vikram`)}
+<p><b>Why does <code>= NULL</code> fail?</b> NULL means "I don't know". Is an unknown value equal to another unknown value? Nobody knows, so the answer is not TRUE and not FALSE but <b>UNKNOWN</b>. WHERE keeps a row only when the answer is TRUE. That is called three-valued logic: TRUE, FALSE and UNKNOWN.</p>
 ${W('null-logic')}`,
       },
       {
@@ -251,6 +274,7 @@ ${W('null-logic')}`,
         html: `
 ${T(['Constraint', 'Purpose', 'Example'], [['NOT NULL', 'A value is required', 'name VARCHAR(50) NOT NULL'], ['UNIQUE', 'No duplicate (non-NULL) values', 'email VARCHAR(100) UNIQUE'], ['PRIMARY KEY', 'Identifies each row', 'student_id INT PRIMARY KEY'], ['FOREIGN KEY', 'Links to another table', 'dept_id references departments'], ['DEFAULT', 'Used when no value is given', "city VARCHAR(40) DEFAULT 'Coimbatore'"], ['CHECK', 'A condition must be true', 'CHECK (salary > 0)'], ['AUTO_INCREMENT', 'MySQL picks the next number', 'id INT AUTO_INCREMENT']])}
 <ul><li>A primary key is unique, never NULL, one per table (it may span several columns), and MySQL builds an index on it.</li><li>With AUTO_INCREMENT, deleted IDs are not reused. Gaps are normal.</li></ul>
+${B('plain', 'Words in this section', `<ul><li><b>Constraint</b> = a restriction. The database refuses any change that breaks it.</li><li><b>AUTO_INCREMENT</b> = automatically increase: each new row gets the previous number + 1.</li><li><b>Index</b>: a sorted lookup list that finds rows fast, like the index at the back of a book (Day 8).</li><li><b>Composite key</b>: a key made of two or more columns together, for example (student_id, course_id).</li><li><b>DEFAULT</b>: the value used when you do not give one.</li><li><b>CHECK</b>: a yes/no test every new or changed row must pass.</li></ul>`)}
 ${T(['Feature', 'PRIMARY KEY', 'UNIQUE'], [['Purpose', 'Identifies each row', 'Prevents duplicate values'], ['NULL allowed?', 'No', 'Yes, and several NULLs are allowed'], ['How many per table', 'One', 'Many']])}
 ${B('fixed', 'Details the notes skipped', `<ul><li>DEFAULT is used when you <b>leave the column out</b> (or write the keyword DEFAULT). Explicitly inserting NULL stores NULL, not the default.</li><li>CHECK treats NULL as "unknown", and unknown <b>passes</b>. CHECK (a &gt; 0) accepts NULL. Add NOT NULL if NULL must be rejected.</li><li>CHECK is enforced from MySQL 8.0.16. Older versions silently ignore it. Check with SELECT VERSION();</li></ul>`)}`,
       },
@@ -284,7 +308,7 @@ ${T(['Test', 'Error', 'Meaning'], [['A duplicate email', '1062', 'Duplicate entr
       {
         h: 'Practical B: parent and child tables',
         html: `
-<p>One customer can have many orders. <b>customers</b> is the parent, <b>orders</b> the child, and ${K('customer_id')} connects them. Both are already in company_db:</p>
+<p>One customer can have many orders. <b>customers</b> is the parent, <b>orders</b> the child, and ${K('customer_id')} connects them. Keeping those links correct (no order pointing to a customer who does not exist) is called <b>referential integrity</b>. Both are already in company_db:</p>
 ${C(`CREATE TABLE customers (
   customer_id INT AUTO_INCREMENT PRIMARY KEY,
   customer_name VARCHAR(80) NOT NULL,
@@ -309,7 +333,7 @@ INSERT INTO orders (customer_id, order_date, amount) VALUES (@test_customer_id, 
 SELECT COUNT(*) AS orders_before FROM orders;
 DELETE FROM customers WHERE customer_id = @test_customer_id;   -- its order disappears too
 SELECT COUNT(*) AS orders_after FROM orders;`)}
-${T(['Action', 'Meaning'], [['RESTRICT / NO ACTION', 'Block the change if child rows exist (identical in MySQL)'], ['CASCADE', 'Delete or update the child rows too'], ['SET NULL', "Set the child's foreign key to NULL (column must allow NULL)"]])}
+${T(['Action', 'Meaning'], [['RESTRICT / NO ACTION', 'Block the change if child rows exist (identical in MySQL)'], ['CASCADE', 'Delete or update the child rows too (cascade = waterfall: the change flows down from parent to children)'], ['SET NULL', "Set the child's foreign key to NULL (column must allow NULL)"]])}
 ${B('fixed', 'SET DEFAULT', '<p>Textbooks mention SET DEFAULT. MySQL parses it but InnoDB does not support it. SET NULL on a NOT NULL column fails with ERROR 1830.</p>')}
 ${B('watch', 'CASCADE can delete many rows with one command', '<p>Use it only when that is exactly what you want.</p>')}`,
       },
@@ -328,6 +352,7 @@ ALTER TABLE students DROP CHECK chk_name;
 ALTER TABLE students DROP COLUMN mobile;
 DESCRIBE students;`, 'Needs the students table from Practical A.')}
 <p>Before making a column NOT NULL, fix existing NULLs first, or you get ERROR 1138.</p>
+<p><b>ALTER</b> = change. <b>TRUNCATE</b> = cut short: it empties the whole table in one go. In the table below, <b>DML</b> (Data Manipulation Language) changes rows and <b>DDL</b> (Data Definition Language) changes structure. An <b>implicit commit</b> means MySQL saves (commits) the work at once by itself, so ROLLBACK cannot undo it.</p>
 ${T(['Feature', 'DELETE', 'TRUNCATE TABLE', 'DROP TABLE'], [['Removes', 'Chosen rows (or all)', 'All rows', 'The whole table'], ['Keeps structure', 'Yes', 'Yes', 'No'], ['WHERE allowed', 'Yes', 'No', 'No'], ['Resets AUTO_INCREMENT', 'No', 'Yes', 'Table is gone'], ['Category', 'DML', 'DDL', 'DDL'], ['Can be rolled back', 'Yes (inside a transaction)', 'No (implicit commit)', 'No']])}
 ${RC('company_db', `TRUNCATE TABLE customers;   -- 1701: orders points at customers
 DROP TABLE departments;     -- 3730: employees points at departments`, 'Foreign keys protect parent tables from TRUNCATE and DROP.')}
@@ -339,6 +364,7 @@ ${T(['Code', 'Meaning', 'Fix'], [['1050', 'Table already exists', 'New name, or 
         html: `
 ${B('cyber', 'Constraints are server-side input validation', '<p>Never trust the web form to validate. An attacker can skip the app and talk to the server directly. NOT NULL, CHECK, UNIQUE, FK and correct types are your last line of defence for <b>integrity</b>, the I in CIA.</p>')}
 <ul><li><b>Pick types that limit abuse.</b> A CHAR(6) PIN or TINYINT UNSIGNED age rejects oversized input at the source. A FLOAT balance is an integrity bug waiting to happen.</li><li><b>Passwords are never stored as plain text.</b> Store only a slow, salted hash (bcrypt, scrypt, Argon2), never MD5 or SHA-1, never reversible encryption. A typical column: <code>password_hash VARCHAR(255) NOT NULL</code>.</li><li><b>Collect less, protect more.</b> Do not keep card numbers or national IDs you do not need. India's DPDP Act 2023 expects reasonable security safeguards for personal data.</li><li><b>CASCADE and DROP are blast-radius commands.</b> App accounts should not hold DROP, TRUNCATE or ALTER rights, and backups must be tested.</li></ul>
+${B('plain', 'Security words here', `<ul><li><b>Hash</b>: a one-way fingerprint of some text. Easy to compute, practically impossible to turn back into the text.</li><li><b>Salt</b>: a random value added to each password before hashing, so two users with the same password get different hashes.</li><li><b>MD5</b> = Message Digest 5. <b>SHA</b> = Secure Hash Algorithm (SHA-1, SHA-256 and so on). Both are fast, and fast helps attackers try billions of guesses per second.</li><li><b>bcrypt, scrypt, Argon2</b>: deliberately slow, salted hashing methods built for passwords.</li><li><b>Plain text</b>: stored exactly as typed, readable by anyone who sees the table.</li><li><b>DPDP Act</b>: India's Digital Personal Data Protection Act, 2023.</li></ul>`)}
 ${R('company_db', `-- Why MD5 is not a password hash: the same input always gives the same output,
 -- so attackers pre-compute huge tables of common passwords.
 SELECT MD5('password123') AS md5_hash, SHA2('password123', 256) AS sha256_hash;`, 'Both are fast hashes, which is exactly what you do NOT want for passwords. Real apps use bcrypt or Argon2 in the application code.')}`,
@@ -411,6 +437,7 @@ SELECT MD5('password123') AS md5_hash, SHA2('password123', 256) AS sha256_hash;`
       {
         h: 'DML and CRUD',
         html: `
+<p><b>DML</b> = Data Manipulation Language: the commands that change the <i>rows</i> inside tables. <b>CRUD</b> is the short form developers use for the four things every app does with data. Say it "crud".</p>
 ${T(['CRUD', 'Operation', 'SQL', 'Online shop example'], [['C', 'Create', 'INSERT', 'Register a customer'], ['R', 'Read', 'SELECT', 'View customer details'], ['U', 'Update', 'UPDATE', 'Change delivery address'], ['D', 'Delete', 'DELETE', 'Remove an account']])}
 ${B('note', 'Practise on a copy', '<p>Make a practice copy first. <code>CREATE TABLE ... LIKE</code> copies columns and indexes but <b>not</b> foreign keys. Run these three lines whenever you want a fresh copy.</p>')}
 ${R('company_db', `DROP TABLE IF EXISTS emp_practice;
@@ -447,6 +474,7 @@ SELECT LAST_INSERT_ID();`, 'Keeps going after the first error.')}`,
       {
         h: 'Advanced INSERT: IGNORE, upsert, REPLACE',
         html: `
+<p><b>Upsert</b> is a made-up word: <b>up</b>date + in<b>sert</b>. Insert the row, or update it if the key already exists. <b>IGNORE</b> = skip a row that would cause an error. <b>REPLACE</b> = throw the old row away and insert the new one.</p>
 ${R('company_db', `CREATE TABLE product_stock (product_id INT PRIMARY KEY, stock INT);
 INSERT INTO product_stock VALUES (1, 50);
 -- INSERT IGNORE: skip rows that cause errors (with a warning)
@@ -486,7 +514,7 @@ ${R('company_db', `UPDATE emp_practice SET dept_id = 20 WHERE emp_id IN (2, 7, 9
       {
         h: 'Safe update mode',
         html: `
-<p>Workbench (and this site) blocks UPDATE and DELETE whose WHERE does not use a key column (primary key or indexed column) or a LIMIT. Error <b>1175</b>. It is a protection, not a bug.</p>
+<p>Workbench (and this site) blocks UPDATE and DELETE whose WHERE does not use a key column (primary key or indexed column) or a LIMIT. Error <b>1175</b>. It is a protection, not a bug. In MySQL its setting is called <code>SQL_SAFE_UPDATES</code>; on the mysql command line the same thing is called <code>--safe-updates</code> (nicknamed "I am a dummy" mode).</p>
 ${RC('company_db', `UPDATE emp_practice SET salary = 0 WHERE salary > 100000;   -- salary is not a key: 1175
 UPDATE emp_practice SET salary = 60000 WHERE emp_id = 5;     -- primary key: allowed`)}
 ${C(`SET SQL_SAFE_UPDATES = 0;   -- turn off (practice databases only)
@@ -499,7 +527,7 @@ ${W('safe-update')}`,
 ${R('company_db', `DELETE FROM emp_practice WHERE emp_id = 5;                 -- one row
 DELETE FROM emp_practice ORDER BY salary ASC LIMIT 1;       -- the lowest-paid employee
 SELECT COUNT(*) FROM emp_practice;`)}
-<p><b>Soft delete</b> keeps the row and flips a flag:</p>
+<p><b>Soft delete</b> keeps the row and flips a flag (a yes/no column). A normal DELETE is then called a <b>hard delete</b>.</p>
 ${R('company_db', `ALTER TABLE emp_practice ADD COLUMN is_active BOOLEAN DEFAULT TRUE;   -- add the column first
 UPDATE emp_practice SET is_active = FALSE WHERE emp_id = 7;
 SELECT emp_id, first_name FROM emp_practice WHERE is_active = TRUE;    -- only active employees`)}
@@ -521,7 +549,8 @@ ${T(['#', 'Golden rule', 'Why'], [['1', 'SELECT first', 'Preview the rows you wi
       {
         h: 'Transactions',
         html: `
-<p>A <b>transaction</b> groups statements into one unit. Bank transfer: debit A and credit B. If only one step works, the data is wrong.</p>
+<p>A <b>transaction</b> groups statements into one unit. Bank transfer: debit A and credit B. If only one step works, the data is wrong. This is the <b>A</b> (Atomicity) of ACID from Day 1.</p>
+${B('plain', 'What the commands mean in plain English', `<ul><li><b>COMMIT</b>: to commit = to promise for good. It makes every change since START TRANSACTION permanent.</li><li><b>ROLLBACK</b>: roll back = go back. It throws away every change since START TRANSACTION.</li><li><b>SAVEPOINT</b>: a bookmark inside a transaction, so you can roll back only part of the way.</li><li><b>Autocommit</b> = automatic commit. MySQL normally saves each statement the moment it finishes. START TRANSACTION switches that off until you COMMIT or ROLLBACK.</li><li><b>TCL</b> = Transaction Control Language, the group these commands belong to.</li><li><b>Debit</b> = take money out of an account. <b>Credit</b> = put money in.</li></ul>`)}
 ${T(['Command', 'Purpose'], [['START TRANSACTION', 'Begin'], ['COMMIT', 'Save permanently'], ['ROLLBACK', 'Undo everything since the start'], ['SAVEPOINT name / ROLLBACK TO name', 'Partial undo (Day 9)']])}
 <p>The UPDATE disaster demo, safely inside a transaction:</p>
 ${R('company_db', `SELECT @@autocommit;                         -- 1 = every statement saves itself
@@ -554,7 +583,8 @@ ${T(['Code', 'Meaning', 'Solution'], [['1062', 'Duplicate entry', 'Use a new key
         h: 'Cybersecurity corner: Day 3',
         html: `
 ${B('cyber', '"UPDATE without WHERE" is also an attack pattern', "<p>In SQL injection an attacker makes your WHERE always true (<code>' OR '1'='1</code>), turning a one-row change into a mass update or delete. \"Never forget WHERE\" is the same idea from the defender's side. The real fix is parameterised queries (Day 9) plus an account that cannot do mass damage.</p>")}
-<ul><li><b>Log deletion is anti-forensics</b> (MITRE ATT&amp;CK T1070, Indicator Removal). Give app accounts no DELETE / UPDATE on log tables and ship logs to a SIEM the DBA cannot rewrite.</li><li><b>You cannot roll back a DROP.</b> Recovery depends on backups: 3-2-1 (3 copies, 2 media, 1 off-site) and tested restores. That is the ransomware lesson too.</li><li><b>Least privilege in DCL:</b> an app usually needs only SELECT, INSERT, UPDATE on specific tables, never DROP, TRUNCATE, ALTER or GRANT.</li><li><b>Transactions protect integrity.</b> A half-done transfer is a data-tampering bug; attackers try race conditions to double-spend.</li><li><b>Preview, change, verify</b> is what SOC and IT teams call change management.</li></ul>`,
+<ul><li><b>Log deletion is anti-forensics</b> (MITRE ATT&amp;CK T1070, Indicator Removal). Give app accounts no DELETE / UPDATE on log tables and ship logs to a SIEM the DBA cannot rewrite.</li><li><b>You cannot roll back a DROP.</b> Recovery depends on backups: 3-2-1 (3 copies, 2 media, 1 off-site) and tested restores. That is the ransomware lesson too.</li><li><b>Least privilege in DCL:</b> an app usually needs only SELECT, INSERT, UPDATE on specific tables, never DROP, TRUNCATE, ALTER or GRANT.</li><li><b>Transactions protect integrity.</b> A half-done transfer is a data-tampering bug; attackers try race conditions to double-spend.</li><li><b>Preview, change, verify</b> is what SOC and IT teams call change management.</li></ul>
+${B('plain', 'Security words here', `<ul><li><b>SOC</b> = Security Operations Center: the team (and room) that watches alerts around the clock. <b>L1</b> analysts do the first check of each alert.</li><li><b>SIEM</b> = Security Information and Event Management: one system that collects logs from everywhere and raises alerts. Splunk, Microsoft Sentinel and Wazuh are examples.</li><li><b>MITRE ATT&amp;CK</b>: a free public catalogue of how attackers behave. ATT&amp;CK = Adversarial Tactics, Techniques and Common Knowledge. Each technique has an ID, such as <b>T1070</b> (Indicator Removal: deleting or changing logs).</li><li><b>Anti-forensics</b>: hiding the traces that investigators would use.</li><li><b>DBA</b> = Database Administrator, the person who runs the database servers.</li><li><b>Race condition</b>: two requests arrive at the same moment and the app checks and updates in the wrong order, for example spending the same balance twice.</li><li><b>Ransomware</b>: malware that encrypts your files and demands payment. Tested backups are the cure.</li></ul>`)}`,
       },
     ],
     exercises: [
