@@ -17,11 +17,12 @@
   };
   const KEY = 'querycraft-v1';
   const DBKEY = 'querycraft-db:';
-  const blank = () => ({ v: 1, read: {}, ex: {}, code: {}, quiz: {}, exam: { best: null, history: [] }, soc: {}, sqli: {}, hist: [], pg: '', settings: { safe: true } });
+  const blank = () => ({ v: 1, readv: 3, read: {}, ex: {}, code: {}, quiz: {}, exam: { best: null, history: [] }, soc: {}, sqli: {}, hist: [], pg: '', settings: { safe: true } });
   let P = Object.assign(blank(), LS.get(KEY, {}) || {});
   ['read', 'ex', 'code', 'quiz', 'soc', 'sqli', 'settings'].forEach((k) => { if (!P[k] || typeof P[k] !== 'object') P[k] = {}; });
   if (!P.exam || typeof P.exam !== 'object') P.exam = { best: null, history: [] };
   if (!Array.isArray(P.hist)) P.hist = [];
+  if (P.readv !== 3) { P.read = {}; P.readv = 3; LS.set(KEY, P); } // lessons were rewritten in round 3: old reading ticks no longer match
   let saveT = null;
   const save = () => { clearTimeout(saveT); saveT = setTimeout(() => LS.set(KEY, P), 150); };
 
@@ -367,6 +368,7 @@
           <span class="pill amber">Day ${n} of 9</span>
           ${d.sections.map((s, i) => `<a href="#s${i}" data-sec="${i}" class="${read.has(i) ? 'read' : ''}">${esc(s.h)}</a>`).join('')}
           <div class="tocsub">Practice</div>
+          ${d.recap ? '<a href="#recap" data-sec="recap">Day in a nutshell</a>' : ''}
           <a href="#exercises" data-sec="ex">Exercises (${d.exercises.filter((e) => P.ex[e.id]).length}/${d.exercises.length})</a>
           <a href="#quiz" data-sec="quiz">Quiz${P.quiz[n] ? ` (best ${P.quiz[n].best}%)` : ''}</a>
           <div class="tocsub">Lab database</div>
@@ -378,8 +380,10 @@
             <h1>${esc(d.title)}</h1>
             <p class="muted" style="margin:0">By the end of today you can:</p>
             <ul class="goals">${d.goals.map((g) => `<li>${esc(g)}</li>`).join('')}</ul>
+            ${d.words ? `<div class="daywords"><span>Key words today</span>${d.words.map(wordChip).join('')}</div>` : ''}
           </header>
           ${d.sections.map((s, i) => `<section class="section" id="s${i}" data-sec="${i}"><h2><span class="sn">${String(i + 1).padStart(2, '0')}</span>${esc(s.h)}</h2>${s.html}<div class="secend" data-sec="${i}"></div></section>`).join('')}
+          ${d.recap ? `<section class="section recapbox" id="recap" data-sec="recap"><h2>Day ${n} in a nutshell</h2><ul>${d.recap.map((r) => `<li>${r}</li>`).join('')}</ul></section>` : ''}
           <section class="section" id="exercises"><h2><span class="sn">EX</span>Exercises</h2><p class="muted">Write your SQL, press <b>Check</b>. Your code is saved as you type. Show solution unlocks after two tries.</p><div class="exlist"></div></section>
           <section class="section" id="quiz"><h2><span class="sn">QZ</span>Quick quiz</h2><p class="muted">Answer all, then submit. 70% completes the day (with all exercises solved).</p><div class="quizslot"></div></section>
           <nav class="lessonnav">${n > 1 ? `<a class="btn" href="#/day/${n - 1}">← Day ${n - 1}: ${esc(QC.DAYS[n - 2].short)}</a>` : '<span></span>'}${n < 9 ? `<a class="btn primary" href="#/day/${n + 1}">Day ${n + 1}: ${esc(QC.DAYS[n].short)} →</a>` : '<a class="btn primary" href="#/exam">Take the final exam →</a>'}</nav>
@@ -395,7 +399,8 @@
       refreshToc();
       if (dayDone(d)) toast(`Day ${n} complete! 🎉`);
     }, 'q' + n));
-    $('#resetDayDb').addEventListener('click', () => { resetDb(d.db); toast(`${d.db} is back to its original data.`); });
+    $('#resetDayDb').addEventListener('click', () => { resetDb(d.db); toast(`${d.db} is back to its starting data.`); });
+    $$('.resetdb', view()).forEach((b) => b.addEventListener('click', () => { resetDb(b.dataset.db); toast(`${b.dataset.db} is back to its starting data.`); }));
     linkTerms($('article', view()));
     // reading progress
     const io = new IntersectionObserver((ents) => {
@@ -482,7 +487,7 @@
     $('#tbls').addEventListener('dblclick', (e) => { const sm = e.target.closest('summary[data-t]'); if (sm) { ed.set(`SELECT * FROM ${sm.dataset.t} LIMIT 50;`); run(ed.get()); } });
     function insertAt(txt) { const ta = $('textarea', ed.el); const s = ta.selectionStart; ta.setRangeText(txt, s, ta.selectionEnd, 'end'); ta.dispatchEvent(new Event('input')); ta.focus(); }
     dbSel.addEventListener('change', () => { S.use(dbSel.value); refresh(); });
-    $('#resetOne').addEventListener('click', () => { if (!S.current) return; const n = S.current; if (QC.DATASETS[n]) { resetDb(n); toast(`${n} reset to its original data.`); } else { toast('Your own databases are removed with DROP DATABASE.'); } refresh(); });
+    $('#resetOne').addEventListener('click', () => { if (!S.current) return; const n = S.current; if (QC.DATASETS[n]) { resetDb(n); toast(`${n} is back to its starting data.`); } else { toast('Your own databases are removed with DROP DATABASE.'); } refresh(); });
     const ra = $('#resetAll');
     ra.addEventListener('click', () => {
       if (!ra.dataset.sure) { ra.dataset.sure = '1'; ra.textContent = 'Click again to confirm'; setTimeout(() => { ra.dataset.sure = ''; ra.textContent = 'Reset all labs'; }, 3000); return; }
@@ -752,6 +757,7 @@
           const np = Object.assign(blank(), data.progress);
           ['read', 'ex', 'code', 'quiz', 'soc', 'sqli', 'settings'].forEach((k) => { if (!np[k] || typeof np[k] !== 'object' || Array.isArray(np[k])) np[k] = {}; });
           if (!Array.isArray(np.hist)) np.hist = [];
+          if (np.readv !== 3) { np.read = {}; np.readv = 3; }
           P = np; LS.set(KEY, P);
           const dbs = data.dbs && typeof data.dbs === 'object' ? data.dbs : {};
           Object.keys(dbs).forEach((n) => { if (/^[A-Za-z0-9_]{1,64}$/.test(n) && typeof dbs[n] === 'string') { try { const u = b64.dec(dbs[n]); App.S.dropDb(n); App.S.createDb(n, u); LS.setRaw(DBKEY + n, dbs[n]); } catch (x) { /* skip a broken database */ } } });
@@ -777,7 +783,13 @@
   const GL_AUTO = GL.filter((e) => e.auto !== false)
     .map((e) => ({ e, scope: e.scope || 'page', re: new RegExp('(^|[^\\w$/@.-])(' + (e.re || escRe(e.t)) + ')(?![\\w$/]|-\\w)', e.ci ? 'i' : '') }))
     .sort((a, b) => b.e.t.length - a.e.t.length);
-  const TERM_SKIP = '.nt,pre,code,kbd,samp,a,button,textarea,input,select,option,label,summary,h1,h2,h3,h4,h5,th,script,style,.ed,.widget,.decode,.pcards,.box-plain,.box-h,.term,.termpop,.runblock,.codeblock,.results,.res,.verdict,.hintbox,.quiz,.lessonnav,.toc,.pill,.acts,.webform,.querybox,.outcome,.goal,.tile,.gcard';
+  const TERM_SKIP = '.nt,.words,.lbl,.recapbox,.qcheck,.remember,.daywords,pre,code,kbd,samp,a,button,textarea,input,select,option,label,summary,h1,h2,h3,h4,h5,th,script,style,.ed,.widget,.decode,.pcards,.box-plain,.box-h,.term,.termpop,.runblock,.codeblock,.results,.res,.verdict,.hintbox,.quiz,.lessonnav,.toc,.pill,.acts,.webform,.querybox,.outcome,.goal,.tile,.gcard';
+  const GL_BY_T = Object.fromEntries(GL.map((e) => [e.t.toLowerCase(), e]));
+  /* a key word in the lesson header: opens its jargon card when it has one */
+  function wordChip(w) {
+    const e = GL_BY_T[String(w).toLowerCase()];
+    return e ? `<button type="button" class="term chipterm" data-term="${e.id}" aria-haspopup="dialog" aria-expanded="false" title="${esc(e.plainFull || e.means).replace(/"/g, '&quot;')}">${esc(w)}</button>` : `<span class="chipterm">${esc(w)}</span>`;
+  }
   const fullHtml = (e) => esc(e.full).replace(/\[([^\]]+)\]/g, '<b>$1</b>');
   function dayLink(e) {
     const d = e.day;
@@ -791,10 +803,13 @@
     const scopes = $$('.section', root);
     (scopes.length ? scopes : [root]).forEach((scope) => {
       const used = new Set();
-      const nodes = [];
-      const w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim().length < 2 || n.parentElement.closest(TERM_SKIP) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
-      while (w.nextNode()) nodes.push(w.currentNode);
-      nodes.forEach((n) => linkNode(n, used, pageUsed));
+      // pass 1: the main text; pass 2: text inside closed "Go deeper" boxes, so optional extras never take the first link
+      [false, true].forEach((deep) => {
+        const nodes = [];
+        const w = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim().length < 2 || n.parentElement.closest(TERM_SKIP) || !!n.parentElement.closest('.deeper') !== deep ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT) });
+        while (w.nextNode()) nodes.push(w.currentNode);
+        nodes.forEach((n) => linkNode(n, used, pageUsed));
+      });
     });
   }
   function linkNode(node, used, pageUsed) {
@@ -958,7 +973,7 @@
     const full = location.hash || '#/';
     const [path, qs] = full.split('?');
     const params = Object.fromEntries(new URLSearchParams(qs || ''));
-    if (/^#s\d+$|^#exercises$|^#quiz$/.test(full)) return; // in-page anchors
+    if (/^#s\d+$|^#exercises$|^#quiz$|^#recap$/.test(full)) return; // in-page anchors
     let hit = false;
     for (const [re, fn] of ROUTES) { const m = re.exec(path); if (m) { fn(m, params); hit = true; break; } }
     if (!hit) pageHome();

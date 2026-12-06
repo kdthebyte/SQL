@@ -21,10 +21,10 @@
     const s = fresh(o.db || 'company_db');
     const tables = rowsOf(s.run('SHOW TABLES;')).rows.map((r) => r[0]);
     const info = tables.map((t) => ({ t, cols: rowsOf(s.run(`DESCRIBE ${t};`)).rows, n: rowsOf(s.run(`SELECT COUNT(*) FROM ${t};`)).rows[0][0] }));
-    el.innerHTML = `<h4>The tables in ${esc(o.db || 'company_db')}</h4><p class="muted">Gold = primary key, blue = foreign key (an index MySQL calls MUL). Click a table to peek at its rows.</p>
+    el.innerHTML = `<h4>The tables in ${esc(o.db || 'company_db')}</h4><p class="muted">Gold <b>PK</b> = primary key (the unique ID of each row). Blue <b>FK</b> = foreign key (a column that points to another table). Click a table to see its rows.</p>
       <div class="schemamap">${info.map((x) => `<button class="ent" data-t="${x.t}" style="text-align:left;padding:0;color:inherit"><b>${x.t} <span class="muted" style="font:400 .75rem var(--f-code)">${x.n} rows</span></b>${x.cols.map((c) => `<div class="${c[3] === 'PRI' ? 'pk' : c[3] === 'MUL' ? 'fk' : ''}"><span>${c[3] === 'PRI' ? 'PK ' : c[3] === 'MUL' ? 'FK ' : ''}${esc(c[0])}</span><span class="muted">${esc(c[1])}</span></div>`).join('')}</button>`).join('')}</div><div class="peek" style="margin-top:12px"></div>`;
     $$('.ent', el).forEach((b) => b.addEventListener('click', () => {
-      const sql = `SELECT * FROM ${b.dataset.t} LIMIT 6;`;
+      const sql = `SELECT * FROM ${b.dataset.t};`;
       say($('.peek', el), code(sql) + mini(rowsOf(s.run(sql))));
     }));
   };
@@ -143,8 +143,9 @@
   };
 
   /* 7. Transaction timeline with a savepoint */
-  W['tx-timeline'] = (el) => {
-    const steps = [['START TRANSACTION', 'START TRANSACTION;'], ['Anu pays 2000', 'UPDATE accounts SET balance = balance - 2000 WHERE acc_id = 1;'], ['SAVEPOINT s1', 'SAVEPOINT s1;'], ['Ravi pays 3000', 'UPDATE accounts SET balance = balance - 3000 WHERE acc_id = 2;'], ['ROLLBACK TO s1', 'ROLLBACK TO SAVEPOINT s1;'], ['COMMIT', 'COMMIT;'], ['ROLLBACK', 'ROLLBACK;']];
+  W['tx-timeline'] = (el, o) => {
+    const all = [['START TRANSACTION', 'START TRANSACTION;'], ['Anu pays 2000', 'UPDATE accounts SET balance = balance - 2000 WHERE acc_id = 1;'], ['SAVEPOINT s1', 'SAVEPOINT s1;'], ['Ravi pays 3000', 'UPDATE accounts SET balance = balance - 3000 WHERE acc_id = 2;'], ['ROLLBACK TO s1', 'ROLLBACK TO SAVEPOINT s1;'], ['COMMIT', 'COMMIT;'], ['ROLLBACK', 'ROLLBACK;']];
+    const steps = o && o.basic ? all.filter((x) => !/SAVEPOINT|ROLLBACK TO/.test(x[1])) : all;
     let s;
     el.innerHTML = `<h4>Play with a transaction</h4><p class="muted">Press the buttons in any order. Watch the balances and the log.</p><div class="row" style="margin-bottom:10px">${steps.map((x, i) => `<button class="btn small${i === 0 ? ' primary' : ''}" data-i="${i}">${x[0]}</button>`).join('')}<button class="btn small ghost reset">Reset</button></div><div class="row" style="align-items:flex-start"><div class="t" style="flex:1;min-width:220px"></div><div style="flex:1;min-width:240px"><div class="state"></div><div class="log" aria-live="polite"></div></div></div>`;
     const log = $('.log', el);
@@ -298,7 +299,7 @@
     const avg = rowsOf(s.run('SELECT AVG(salary) FROM employees;')).rows[0][0];
     const steps = [
       ['The full query', 'SELECT emp_name, salary FROM employees\nWHERE salary > (SELECT AVG(salary) FROM employees);', 'The inner query in brackets runs first.'],
-      ['1. Inner query alone', 'SELECT AVG(salary) FROM employees;', `It returns one value: ${avg}. That makes it a scalar subquery.`],
+      ['1. Inner query alone', 'SELECT AVG(salary) FROM employees;', `It returns one value: ${avg}.`],
       ['2. Swap in the value', `SELECT emp_name, salary FROM employees\nWHERE salary > ${avg};`, 'MySQL now runs a plain query with that number.'],
     ];
     el.innerHTML = `<h4>How a subquery runs</h4><div class="row" style="margin-bottom:10px">${steps.map((x, i) => `<button class="chip${i === 0 ? ' on' : ''}" data-i="${i}">${x[0]}</button>`).join('')}</div><div class="o"></div>`;

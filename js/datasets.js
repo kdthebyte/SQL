@@ -1,4 +1,4 @@
-/* QueryCraft lab databases. Built from the Days 1-9 study material.
+/* QueryCraft practice databases, one for each part of the course.
    Every lab is a separate database, so a mistake in one never breaks another.
    Each `sql` is MySQL and runs through the browser engine when the lab is (re)built.
    IPs are from documentation ranges (192.0.2.x, 198.51.100.x, 203.0.113.x) or private 10.x. */

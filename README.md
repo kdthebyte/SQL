@@ -1,17 +1,18 @@
 # QueryCraft: learn SQL and MySQL in 9 days
 
-A static learning site for GitHub Pages, built from the "SQL / MySQL Study Material, Days 1-9" notes.
+A static learning site for GitHub Pages, written for complete beginners.
 A real SQL engine (sql.js, SQLite in WebAssembly) runs in the browser and answers in MySQL style
 (MySQL error codes such as 1062, 1452 and 1054, SHOW TABLES, DESCRIBE, procedures, triggers, transactions).
 
 ## What is inside
 - **9 day lessons**: every example has a Run button, plus 17 interactive explainers (joins, GROUP BY, NULL logic, transactions...)
-- **50 exercises** that are checked automatically on a fresh copy of the lab database
+- **Beginner format**: one idea at a time, in order, and no word is used before it is explained. Parts have a "Picture it" story, "New words", a "Read it line by line" table for new SQL, "What you should see" after each Run, a tap-to-reveal "Quick check" and a "Remember" line. Extra detail sits in closed "Go deeper (optional)" boxes, and each day ends with "Day in a nutshell".
+- **51 exercises** that are checked automatically on a fresh copy of the lab database
 - **Quiz** at the end of each day, and a **final exam** (25 random questions)
 - **Playground** with 9 lab databases; create your own databases too
 - **SOC investigation lab** (8 steps, brute force, threat intel, EDR gaps) and a **SQL injection lab** (6 goals, vulnerable vs safe mode)
 - **Error decoder**, cheat sheet, interview questions
-- **Jargon buster** (`#/glossary`): 176 short forms and tricky words (RDBMS, ACID, DDL, VARCHAR, SIEM...) with the full form, a plain-English meaning and an example. In every lesson, a word with a dotted underline opens its card when tapped. Lessons also have "Short form decoded" boxes and "In plain words" notes.
+- **Jargon buster** (`#/glossary`): 208 short forms and tricky words (RDBMS, ACID, DDL, VARCHAR, SIEM...) with the full form, a plain-English meaning and an example. In every lesson, a word with a dotted underline opens its card when tapped. Lessons also have "Short form decoded" and "In plain words" boxes.
 - **Works offline**: after one visit the whole site, playground included, keeps working with no internet, and it can be installed as an app
 - **Progress** page with backup and restore (download a .json file, restore it on any browser)
 
@@ -44,7 +45,7 @@ How it works: `sw.js` is a service worker. It saves a copy of every file in the 
 you are online and the saved copy when you are not. Clearing the site's browsing data removes the copy (and your
 progress, so download a backup first).
 
-### Notes
+### Good to know
 - Double-clicking `index.html` works (see Offline mode), but the app install and service worker only work over https
   or http://localhost. To test those on your computer, run `python -m http.server` in the folder and open http://localhost:8000
 - Progress is stored in your browser only (localStorage). Use **Progress > Download backup** to keep it safe.

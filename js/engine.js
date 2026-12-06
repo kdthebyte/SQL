@@ -1108,7 +1108,7 @@
       }
       const n = this.userTables(this.getDb(name)).length;
       this.dropDb(name);
-      return [ok(`Query OK, ${n} rows affected`)];
+      return [ok(`Query OK, ${n} row${n === 1 ? '' : 's'} affected`)];
     }
 
     /* ---------- transactions ---------- */
@@ -1836,7 +1836,7 @@
         const meta = { name, cols: info.length ? info[0].values.map((v) => ({ name: v[1], type: /INT/i.test(v[2]) ? 'int' : /REAL|NUM/i.test(v[2]) ? 'decimal(10,2)' : 'varchar(255)', base: /INT/i.test(v[2]) ? 'INT' : /REAL|NUM/i.test(v[2]) ? 'DECIMAL' : 'VARCHAR', args: [], notnull: false, def: null, defDisplay: null })) : [], pk: [], uniques: [], fks: [], checks: [], indexes: [] };
         this.setMeta('table', name, meta);
         const n = this._scalar(`SELECT COUNT(*) FROM ${qi(name)}`);
-        return [ok(`Query OK, ${n} rows affected`, `Records: ${n}  Duplicates: 0  Warnings: 0. Note: CREATE TABLE ... AS SELECT copies data but not keys or constraints.`)];
+        return [ok(`Query OK, ${n} row${n === 1 ? '' : 's'} affected`, `Records: ${n}  Duplicates: 0  Warnings: 0. Note: CREATE TABLE ... AS SELECT copies data but not keys or constraints.`)];
       }
       const close = matchParen(S, i + 1);
       const meta = this._parseTableBody(sql, S, i + 1, close, name, warnings);
@@ -2069,7 +2069,8 @@
       if (needRebuild) this._rebuild(ot.name, meta, colMapFinal);
       for (const f of after) f();
       const n = this._scalar(`SELECT COUNT(*) FROM ${qi(meta.name)}`);
-      return [ok(`Query OK, ${needRebuild ? n : 0} rows affected`, (`Records: ${needRebuild ? n : 0}  Duplicates: 0  Warnings: 0. ` + notes.join(' ')).trim())];
+      const rn = needRebuild ? n : 0;
+      return [ok(`Query OK, ${rn} row${rn === 1 ? '' : 's'} affected`, `Records: ${rn}  Duplicates: 0  Warnings: 0${notes.length ? '. ' + notes.join(' ') : ''}`)];
     }
     _dropTable(S, i, flags) {
       let ifx = false;
